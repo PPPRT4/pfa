@@ -1,3 +1,5 @@
+import os
+import sys
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -6,20 +8,20 @@ try:
 except ImportError:
     from routes import auth_routes, notes_routes
 
-app=FastAPI()
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if PROJECT_ROOT not in sys.path:
+    sys.path.append(PROJECT_ROOT)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type"],
-)
+from ai.agent import agent_router
+
+app = FastAPI()
+
+app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=False, allow_methods=['*'], allow_headers=['*'])
 
 app.include_router(auth_routes.router)
 app.include_router(notes_routes.router)
+app.include_router(agent_router)
 
-
-@app.get("/")
+@app.get('/')
 def root():
-    return {"message": "app running"}
+    return {'message': 'app running'}
