@@ -1,23 +1,31 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
-import Demo from "./Demo";
-import examples from "./examples.json";
+import App from "../App";
 
-test("the public walkthrough switches recorded answers and citations without login", () => {
+test("the public demo plays locally, seeks by chapter and allows replay", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(<MemoryRouter future={{v7_startTransition:true, v7_relativeSplatPath:true}}><Demo /></MemoryRouter>));
-  expect(container.querySelector('a[href="/login"]')).toBeTruthy();
-  const choices = container.querySelectorAll(".tour-options button");
-  expect(choices).toHaveLength(5);
-  choices.forEach((button, i) => {
+  act(() => root.render(<App />));
+  const video = container.querySelector("video");
+  video.play = jest.fn().mockResolvedValue();
+  expect(container.querySelector("form, a[href='/login']")).toBeNull();
+  expect(container.querySelector("a[download]").href).toBe(video.src);
+  expect(video.controls).toBe(false);
+  act(() => container.querySelector(".cover").click());
+  expect(video.controls).toBe(true);
+
+  const buttons = container.querySelectorAll("nav button");
+  expect(buttons).toHaveLength(4);
+  buttons.forEach((button, i) => {
     act(() => button.click());
-    const panel = container.querySelector("#tour-answer");
-    expect(panel.textContent).toContain(examples[i].answer);
-    expect(panel.querySelectorAll("details")).toHaveLength(examples[i].notes.length);
+    expect(video.currentTime).toBe([0, 7.58, 12.54, 20.45][i]);
+    act(() => video.dispatchEvent(new Event("timeupdate")));
+    expect(button.getAttribute("aria-current")).toBe("step");
   });
-  expect(container.querySelector("#results").textContent).toContain("20 calibration questions");
+  expect(video.play).toHaveBeenCalledTimes(5);
+  act(() => video.dispatchEvent(new Event("ended")));
+  expect(container.querySelector(".cover")).toBeTruthy();
+  expect(container.querySelector("[aria-current]")).toBeNull();
   act(() => root.unmount());
 });
