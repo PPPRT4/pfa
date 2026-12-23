@@ -1,0 +1,64 @@
+.benchmark { width: min(1100px, 90%); margin: auto; padding-bottom: 70px; }
+.benchmark header, .benchmark a, .bench-title, .benchmark nav, .case-controls, .case-controls label,
+.benchmark .measure, .map-key, .map-key li { display: flex; align-items: center; gap: 10px; }
+.benchmark header { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.benchmark header a:first-child, .case-controls label { margin-right: auto; }
+.benchmark a { text-decoration: none; color: inherit; width: fit-content; }
+.benchmark .btn-primary { color: var(--reverse); }
+.benchmark .return { margin: 34px 0 26px; color: var(--muted); font-size: 14px; }
+.benchmark .return:hover { color: var(--accent); }
+.bench-title { justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+.bench-title h1 { font-size: clamp(46px, 6vw, 78px); letter-spacing: -.06em; }
+.bench-title a { font-size: 14px; color: var(--pine); }
+.benchmark .scope { color: var(--muted); font-size: 17px; }
+.benchmark nav { margin: 32px 0; border-bottom: 1px solid var(--line); gap: 34px; }
+.benchmark nav button { padding: 12px 0; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.benchmark nav button[aria-pressed=true] { color: var(--pine); border-color: var(--accent); }
+.benchmark nav button:hover { color: var(--ink); }
+.benchmark nav span { font-size: 13px; margin-left: 5px; font-variant-numeric: tabular-nums; }
+.benchmark nav [aria-pressed=true] span { color: var(--accent); }
+.findings { display: grid; grid-template-columns: 4fr 5fr; align-items: start; gap: 7%; }
+.findings section { min-width: 0; }
+.benchmark .caption { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; color: var(--muted); }
+.findings h2 { font-size: clamp(60px, 6vw, 82px); color: var(--pine); margin: 20px 0 2px; line-height: 1; }
+.findings h3 { font-size: 30px; margin-bottom: 14px; }
+.findings section > p:not(.caption), .method p { color: var(--muted); line-height: 1.65; }
+.findings dl { margin: 20px 0; }
+.measure { padding: 10px 0; border-top: 1px solid var(--line); justify-content: space-between; font-size: 14px; }
+.measure dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.casebook { background: var(--rail); padding: clamp(20px, 3vw, 36px); border-radius: 14px; }
+.evidence-map { display: grid; grid-template-columns: repeat(16, 1fr); gap: 7px; margin: 24px 0; }
+.benchmark i[data-full] { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--pine); }
+.benchmark i[data-full="0"] { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); border: 1px solid var(--accent); }
+.benchmark i[data-full="na"] { background: transparent; border: 1px solid var(--muted); }
+.map-key { flex-wrap: wrap; padding: 0 0 20px; margin: 0 0 16px; border-bottom: 1px solid var(--edge); gap: 10px 18px; font-size: 13px; }
+.map-key li { gap: 6px; }
+.map-key i { width: 12px; }
+.case-controls { gap: 0; margin: -6px -8px 18px 0; }
+.case-controls select { font-weight: 650; font-size: 14px; border-bottom: 1px solid var(--edge); color: var(--ink); }
+.casebook h3 { margin-bottom: 24px; }
+.casebook blockquote { margin: 6px 0 14px; white-space: pre-line; line-height: 1.65; }
+.casebook .reference, .casebook details p { font-size: 14px; color: var(--muted); }
+.casebook .reference strong, .casebook details strong { color: var(--ink); margin-right: 6px; }
+.casebook .outcome { color: var(--pine); margin-top: 14px; font-size: 13px; font-weight: 600; }
+.casebook .outcome[data-miss=true] { color: var(--accent); }
+.benchmark details { border-top: 1px solid var(--line); margin-top: 24px; }
+.benchmark summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 16px 0; }
+.benchmark details p { margin-bottom: 12px; max-width: 80ch; }
+.casebook details { border-color: var(--edge); margin: 18px 0 -12px; }
+@media (max-width: 780px) {
+  .benchmark { max-width: 560px; }
+  .benchmark header { padding: 16px 0; gap: 4px; }
+  .benchmark .brand { font-size: 20px; gap: 5px; }
+  .benchmark .brand img { width: 26px; }
+  .benchmark .btn-primary { padding: 0 9px; }
+  .benchmark .return { margin: 22px 0; }
+  .bench-title { gap: 2px; margin-bottom: 12px; }
+  .benchmark .scope { font-size: 15px; }
+  .benchmark nav { gap: 8px; justify-content: space-between; margin: 18px 0 24px; }
+  .benchmark nav button { font-size: 13px; flex: 1; }
+  .benchmark nav span { display: block; margin: 3px 0 0; }
+  .findings { grid-template-columns: 1fr; gap: 12px; }
+  .evidence-map { grid-template-columns: repeat(10, 1fr); }
+  .measure { font-size: 13px; }
+}

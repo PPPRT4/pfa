@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import Demo from "./demo/Demo";
 import { openGuest } from "./utils/api";
 
+const Benchmark = lazy(() => import("./demo/Benchmark"));
 const Notes = lazy(() => import("./pages/Notes"));
 
 function GuestWorkspace() {
@@ -42,6 +43,12 @@ export default function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/" element={<Demo />} />
+        <Route path="/benchmark" element={
+          <Suspense fallback={<p className="guest-status" role="status">Loading benchmark…</p>}>
+            <Benchmark />
+          </Suspense>
+        } />
+        <Route path="/evaluation" element={<Navigate to="/benchmark" replace />} />
         <Route path="/notes" element={<GuestWorkspace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
