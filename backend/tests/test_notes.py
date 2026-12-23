@@ -154,10 +154,10 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
     monkeypatch.setattr(jobs.neo4j, "expand", graph)
     monkeypatch.setattr(jobs.neo4j, "graph_rows", Mock(return_value=[]))
-    generate = Mock(return_value=agent.Selection(matches=[agent.Match(index=0, gift_item="")]))
+    generate = Mock(return_value=agent.Selection(kind="recall", status="supported", matches=[agent.Match(index=0, gift_item="")]))
     monkeypatch.setattr(agent, "complete", generate)
     response = client.post("/chat", headers=headers, json={"prompt": "milk", "user_id": 2})
-    assert response.json() == {"answer": f"“milk on Friday” — Note #{note['id']}"}
+    assert response.json() == {"answer": "milk on Friday"}
     vector.assert_called_once_with(1, ["milk"])
     graph.assert_called_once_with(1, [aid], entities=[])
     generate.assert_called_once()
@@ -209,7 +209,7 @@ def test_delete_cleanup_recovers_and_other_work_continues(client):
 def test_empty_notebook_can_use_message_but_never_freeform_chat(client, monkeypatch):
     headers = account(client, "alice")
     monkeypatch.setattr(retrieval, "SessionLocal", client.db)
-    select = Mock(return_value=agent.Selection(matches=[agent.Match(index=0, gift_item="tea")]))
+    select = Mock(return_value=agent.Selection(kind="gift", status="supported", matches=[agent.Match(index=0, gift_item="tea")]))
     monkeypatch.setattr(agent, "complete", select)
     vector = Mock()
     monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
@@ -218,5 +218,5 @@ def test_empty_notebook_can_use_message_but_never_freeform_chat(client, monkeypa
     select.assert_not_called()
     response = client.post("/chat", headers=headers, json={
         "prompt": "Mom likes tea. What can I get her?"})
-    assert response.json() == {"answer": "Gift idea — tea\n“Mom likes tea.” — Your message"}
+    assert response.json() == {"answer": "Gift idea — tea\n“Mom likes tea.”"}
     vector.assert_not_called()

@@ -15,7 +15,7 @@ def voyage(monkeypatch):
     return post
 
 
-NOTES = [{"id": i + 100, "revision": 1, "content": f"source {i}"} for i in range(12)]
+NOTES = [{"id": i + 100, "revision": 1, "title": "Title", "content": f"source {i}"} for i in range(12)]
 
 
 def test_rerank_original_text_and_preserve_identity(voyage):
@@ -73,7 +73,7 @@ def test_graph_only_offers_reranked_text_to_wiro(voyage, monkeypatch):
     from Langgraph_agent import langgraph_agent as agent
     voyage.return_value.raise_for_status.return_value.json.return_value = {
         "data": [{"index": i} for i in range(11, 1, -1)]}
-    select = Mock(return_value=agent.Selection(matches=[]))
+    select = Mock(return_value=agent.Selection(kind="recall", status="insufficient", matches=[]))
     monkeypatch.setattr(agent, "complete", select)
     result = agent.build_graph(lambda uid, qs: NOTES).invoke({"user_id": 1, "query": "test?"})
     assert result["docs"] == list(reversed(NOTES[2:]))
