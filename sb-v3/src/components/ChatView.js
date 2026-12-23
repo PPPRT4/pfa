@@ -1,6 +1,30 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, RotateCcw } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, RotateCcw } from "lucide-react";
 import { askNotes } from "../utils/api";
+
+function Citation({ source, notes }) {
+  const fromNote = source.type === "note";
+  const note = fromNote && notes.find(n => n.id === source.noteId && n.revision === source.revision);
+  const Icon = fromNote ? BookOpen : MessageSquare;
+  const title = fromNote ? source.title : "Your message";
+  const offset = note ? note.content.indexOf(source.evidence) : -1;
+  return (
+    <details className="citation" onToggle={e => {
+      if (e.currentTarget.open) e.currentTarget.scrollIntoView?.({ block: "nearest" });
+    }}>
+      <summary><Icon size={14} aria-hidden="true" />{title}</summary>
+      {offset >= 0 ? (
+        <p>{note.content.slice(0, offset)}<mark>{source.evidence}</mark>
+          {note.content.slice(offset + source.evidence.length)}</p>
+      ) : (
+        <>
+          <p>{source.evidence}</p>
+          {fromNote && <small>The original note has changed or is unavailable.</small>}
+        </>
+      )}
+    </details>
+  );
+}
 
 export default function ChatView({ active, notes, onWrite }) {
   const [messages, setMessages] = useState([]);
@@ -23,8 +47,8 @@ export default function ChatView({ active, notes, onWrite }) {
     setQuestion("");
     setLoading(true);
     try {
-      const answer = await askNotes(text);
-      setMessages((prev) => [...prev, { role: "Second Brain", text: answer }]);
+      const { answer, sources, status } = await askNotes(text);
+      setMessages((prev) => [...prev, { role: "Second Brain", text: answer, sources, status }]);
     } catch (err) {
       setMessages((prev) => prev.slice(0, -1));
       setQuestion(text);
@@ -35,7 +59,7 @@ export default function ChatView({ active, notes, onWrite }) {
     }
   }
 
-  const prompts = ["What are the main themes in my notes?",
+  const prompts = ["What plans have I made?",
     notes.some((n) => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
 
   return (
@@ -52,7 +76,7 @@ export default function ChatView({ active, notes, onWrite }) {
         {!messages.length && (
           <div className="chat-start">
             <img src="/boat.svg" alt="" />
-            <h2>{notes.length ? "What do you want to recall?" : "Start with a note"}</h2>
+            <h2>{notes.length ? "What do you want to recall?" : "What would you like to ask?"}</h2>
             {notes.length ? prompts.map((prompt) => (
               <button key={prompt} onClick={() => { setQuestion(prompt); input.current.focus(); }}>
                 {prompt}<ArrowUpRight />
@@ -60,27 +84,34 @@ export default function ChatView({ active, notes, onWrite }) {
             )) : <button onClick={onWrite}>Write your first note <ArrowUpRight /></button>}
           </div>
         )}
-        {messages.map(({ role, text }, i) => (
+        {messages.map(({ role, text, sources, status }, i) => (
           <div key={i} className="message">
-            <b className="eyebrow">{role}</b>
+            <b className="eyebrow">{role}{status === "partial" && " · Partial answer"}</b>
             <p>{text}</p>
+            {sources?.length > 0 && (
+              <div className="citations" aria-label="Sources">
+                {sources.map((source, index) => (
+                  <Citation key={index} source={source} notes={notes} />
+                ))}
+              </div>
+            )}
           </div>
         ))}
-        {loading && <p role="status">Looking through your notes…</p>}
+        {loading && <p role="status">Checking sources…</p>}
       </div>
       {error && <p role="alert">{error}</p>}
       <form className="ask" onSubmit={submit}>
         <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2}
-          value={question} ref={input} disabled={loading || !notes.length}
+          value={question} ref={input} disabled={loading}
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
           }} />
-        <button className="btn-primary" disabled={loading || !question.trim() || !notes.length} aria-label="Send question">
+        <button className="btn-primary" disabled={loading || !question.trim()} aria-label="Send question">
           <ArrowUp />
         </button>
       </form>
-      <small>Each question is answered independently. Check important details in your notes.</small>
+      <small>Answers use only your saved notes and the current message.</small>
     </section>
   );
 }

@@ -52,7 +52,8 @@ export const deleteNote = (id) => request(`/notes/${id}`, "DELETE");
 
 export async function askNotes(prompt) {
   const data = await request("/chat", "POST", { prompt });
-  return data.answer || "No answer received.";
+  if (!data.answer) throw new Error("No answer received.");
+  return data;
 }
 
 export const retryNote = (id) => request(`/notes/${id}/retry`, "POST");

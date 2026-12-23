@@ -213,3 +213,23 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; font
   .chat header { flex-wrap: wrap; }
   .chat header button { font-size: 13px; padding: 0; }
 }
+
+.citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.citation { max-width: 100%; }
+.citation summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--pine);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.citation summary svg { flex-shrink: 0; }
+.citation summary:hover, .citation[open] summary { background: var(--tint); }
+.citation[open] { flex-basis: 100%; }
+.citation p { padding: 4px 12px; border-left: 2px solid var(--accent); font-size: 14px; }
+.citation mark { background: var(--tint); color: var(--pine); }
