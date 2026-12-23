@@ -144,8 +144,20 @@ http://localhost:3000
 
 ## API Usage Examples 🔌
 
-Register with a username, email and password (eight characters minimum) in the UI.
-For API clients, `POST /register` accepts the same three fields. Send email and password
+On `main-demo`, the walkthrough at `/` works without a backend. **Open notebook**
+takes visitors to `/notes` and starts a guest session using `POST /guest` with
+an empty JSON object. Saving notes, viewing the graph and asking questions use
+the real API. Use sample data because indexing and chat call external providers.
+
+The guest cookie lasts 30 days from the last session request. Visitors sharing a
+browser profile share the notebook. Clearing or losing the cookie removes access
+without deleting server data. Host the UI and API on the same site over HTTPS
+for deployment, for example with a reverse proxy and `REACT_APP_API_URL=/api`.
+Serve the frontend entry point on direct visits to `/notes`. Restrict public
+access or set usage limits before sharing a URL backed by paid provider keys.
+
+For API clients, `POST /register` accepts a username, email and password
+(eight characters minimum). Send email and password
 to `POST /login` and use the returned `access_token` as a bearer token for notes and chat.
 Tokens expire in one hour. The browser keeps drafts per account in the current tab
 until saved, explicitly discarded, or the tab is closed.
@@ -241,7 +253,7 @@ in-memory Chroma and synthetic provider responses.
 Use the [Yasmine benchmark](benchmarks/README.md) for the full ingestion and
 chat pipeline. It uses a fictional notebook, an independent Wiro judge, local
 checks and optional LangSmith export. Measured runs use disposable databases.
-The separate local login is only for exploring the resulting notebook.
+The demo uses separate guest notebooks. Use the main-dev interface to sign into the benchmark account.
 
 ## Project Structure 🗂️
 ```

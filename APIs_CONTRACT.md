@@ -4,6 +4,7 @@ Le schéma à jour est disponible sur [FastAPI](http://localhost:8000/docs).
 
 ## Authentification
 
+- Sur `main-demo`, `POST /guest` reçoit `{}` en JSON et ouvre le carnet invité du navigateur. La réponse a le même format que celle de `/login`. Le cookie HttpOnly `sb_guest` permet de retrouver le carnet pendant 30 jours après chaque appel. Le client doit accepter les cookies sur cette route.
 - `POST /register` reçoit `username`, `email` et `password` (8 caractères minimum).
 - `POST /login` reçoit `email` et `password` et renvoie `access_token`, `token_type`, `user_id` et `username`.
 - Les routes suivantes exigent `Authorization: Bearer <access_token>`. Un jeton expire après une heure. Une note appartenant à un autre compte renvoie 404 pour les modifications et suppressions.
