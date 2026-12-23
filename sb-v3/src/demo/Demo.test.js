@@ -36,3 +36,18 @@ test("the public demo plays locally, seeks by chapter and allows replay", () => 
   expect(container.querySelector("[aria-current]")).toBeNull();
   act(() => root.unmount());
 });
+
+test("the landing page traces real starter connections and links to architecture", () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(<App />));
+  expect(container.querySelector('a[href="/architecture"]')).toBeTruthy();
+  const middle = () => container.querySelector(".thread div:nth-of-type(2)").textContent;
+  expect(middle()).toBe("Lina");
+  act(() => container.querySelector('[aria-label="Next connection"]').click());
+  expect(middle()).toBe("Rosemary plant");
+  expect(container.querySelector(".leaves").textContent).toContain("12 dinars");
+  expect(container.querySelector('a[href="/notes?view=graph"]')).toBeTruthy();
+  act(() => root.unmount());
+});

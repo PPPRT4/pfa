@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDownToLine, ArrowRight, ChartNoAxesColumn, CirclePlay, Github, Play } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
+import Connections from "./Connections";
 import notebook from "../art/notebook.webp";
 import "./Demo.css";
 
@@ -36,7 +37,8 @@ export default function Demo() {
     <div className="showcase">
       <header>
         <Brand />
-        <a className="icon-button" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /></a>
+        <Link className="architecture-link" to="/architecture">Architecture</Link>
+        <a className="watch-link" href="#tour">Walkthrough</a>
         <ThemeButton />
         <a className="source-link" href="https://github.com/PPPRT4/pfa/tree/main-dev"
           target="_blank" rel="noopener noreferrer" aria-label="View Second Brain on GitHub (opens in a new tab)">
@@ -44,41 +46,55 @@ export default function Demo() {
         </a>
       </header>
       <main>
-        <section>
-          <h1>Write it down.<br /><em>Find it later<span>.</span></em></h1>
-          <p>Second Brain connects your notes and answers questions using what you’ve written.</p>
-          <div className="launch">
-            <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
-            <Link className="btn-ghost bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
-            <small>No sign-in needed</small>
-          </div>
-          <nav aria-label="Video chapters">
-            {chapters.map(({ start, title }, i) => (
-              <button key={title} onClick={() => playAt(start)} disabled={failed}
-                aria-controls="walkthrough" aria-current={chapter === i ? "step" : undefined}>
-                <CirclePlay />{title}
-                <time dateTime={`PT${start}S`}>0:{String(Math.round(start)).padStart(2, "0")}</time>
-              </button>
-            ))}
-          </nav>
-        </section>
-        <div className="screen">
-          <video id="walkthrough" ref={video} src={film + ".mp4"} playsInline
-            aria-label="Second Brain walkthrough with sample notes" aria-describedby="description"
-            preload="metadata" controls={started} onTimeUpdate={syncChapter}
-            onError={() => setFailed(true)} onEnded={() => { setStarted(false); setChapter(-1); }}>
-            <track kind="descriptions" src={film + ".vtt"} srcLang="en" label="English" />
-          </video>
-          <p hidden id="description">Save a note about a photo show. Select the event in Note graph to see related notes. In Ask notes, ask when and where it opens. Expand the citation to verify May 16 at the Old Port.</p>
-          {failed ? (
-            <a className="cover" href={film + ".mp4"} download>Download the walkthrough</a>
-          ) : !started && (
-            <button className="cover" onClick={() => playAt(0)} aria-label="Play 24-second demo">
-              <img src={notebook} alt="" />
-              <span><Play fill="currentColor" />Play demo <small>0:24</small></span>
-            </button>
-          )}
+        <div className="intro">
+          <section className="pitch">
+            <div className="edition">Personal knowledge graph</div>
+            <h1>Your notes,<br /><em>connected<span>.</span></em></h1>
+            <p>Capture ideas and import text files. Explore how people, places and projects connect, then ask questions and check the original passages.</p>
+            <div className="launch">
+              <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
+              <Link className="btn-ghost bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
+              <small>No sign-in needed</small>
+            </div>
+          </section>
+          <Connections />
         </div>
+        <div className="walkthrough" id="tour">
+          <section>
+            <div className="edition">24-second walkthrough</div>
+            <h2>See it in action<span>.</span></h2>
+            <nav aria-label="Video chapters">
+              {chapters.map(({ start, title }, i) => (
+                <button key={title} onClick={() => playAt(start)} disabled={failed}
+                  aria-controls="walkthrough" aria-current={chapter === i ? "step" : undefined}>
+                  <CirclePlay />{title}
+                  <time dateTime={`PT${start}S`}>0:{String(Math.round(start)).padStart(2, "0")}</time>
+                </button>
+              ))}
+            </nav>
+            <a className="btn-ghost film-link" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /> Download video</a>
+          </section>
+          <div className="screen">
+            <video id="walkthrough" ref={video} src={film + ".mp4"} playsInline
+              aria-label="Second Brain walkthrough with sample notes" aria-describedby="description"
+              preload="metadata" controls={started} onTimeUpdate={syncChapter}
+              onError={() => setFailed(true)} onEnded={() => { setStarted(false); setChapter(-1); }}>
+              <track kind="descriptions" src={film + ".vtt"} srcLang="en" label="English" />
+            </video>
+            <p hidden id="description">Save a note about a photo show. Select the event in Note graph to see related notes. In Ask notes, ask when and where it opens. Expand the citation to verify May 16 at the Old Port.</p>
+            {failed ? (
+              <a className="cover" href={film + ".mp4"} download>Download the walkthrough</a>
+            ) : !started && (
+              <button className="cover" onClick={() => playAt(0)} aria-label="Play 24-second demo">
+                <img src={notebook} alt="" />
+                <span><Play fill="currentColor" />Play demo <small>0:24</small></span>
+              </button>
+            )}
+          </div>
+        </div>
+        <footer><Link to="/architecture">How Second Brain works <ArrowRight /></Link>
+          <Link to="/benchmark">Benchmark results <ArrowRight /></Link>
+        </footer>
       </main>
     </div>
   );

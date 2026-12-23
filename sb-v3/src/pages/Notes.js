@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ArrowDownWideNarrow, Menu, Search, X, Network, SlidersHorizontal } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
 import Sidebar from "../components/Sidebar";
@@ -13,9 +14,10 @@ import "./Notes.css";
 const NoteGraph = React.lazy(() => import("../components/NoteGraph"));
 
 export default function Notes() {
+  const location = useLocation();
   const [notes, setNotes] = useState([]);
   const [status, setStatus] = useState("loading");
-  const [active, setActive] = useState("all");
+  const [active, setActive] = useState(() => new URLSearchParams(location.search).get("view") === "graph" ? "graph" : "all");
   const [search, setSearch] = useState("");
   const [oldest, setOldest] = useState(false);
   const menu = useRef(null);
@@ -23,7 +25,7 @@ export default function Notes() {
   const finder = useRef(null);
   const [chat, setChat] = useState(false);
   const [filter, setFilter] = useState("all");
-  const [focus, setFocus] = useState(null);
+  const [focus, setFocus] = useState(() => location.state?.pathLabels ? { labels: location.state.pathLabels } : null);
   const [syncIssue, setSyncIssue] = useState(false);
   const graph = active === "graph";
 
@@ -184,7 +186,8 @@ export default function Notes() {
         {graph && status !== "error" && (
           <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
             {status === "loading" ? <p role="status">Loading your notes…</p> : (
-              <NoteGraph key={focus ? JSON.stringify(focus) : "graph"} focus={focus} notes={visible} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
+              <NoteGraph key={focus ? JSON.stringify(focus) : "graph"} focus={focus} notes={visible}
+                indexKey={indexed.map(n => n.id + ":" + n.revision).join(",")} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
             )}
           </React.Suspense>
         )}

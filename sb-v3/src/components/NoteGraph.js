@@ -229,7 +229,7 @@ function KnowledgeInspector({ item, onSelect, startPath }) {
   );
 }
 
-export default function NoteGraph({ notes, searching, clearSearch, onWrite, focus }) {
+export default function NoteGraph({ notes, searching, clearSearch, onWrite, focus, indexKey }) {
   const [period, setPeriod] = useState("All time");
   const [mode, setMode] = useState("Knowledge");
   const [selection, setSelection] = useState(focus?.to ? null : focus?.from);
@@ -240,16 +240,23 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite, focu
   const knowledge = mode === "Knowledge";
   const byCategory = mode === "Categories";
   const filtered = useMemo(() => inPeriod(notes, period), [notes, period]);
-  const ready = notes.filter(n => n.processingStatus === "completed").map(n => n.id + ":" + n.revision).join(",");
+  const ready = indexKey;
   useEffect(() => {
     if (!knowledge || !ready) return;
     let cancelled = false;
     setError(false);
     setData(null);
-    getGraph().then(result => { if (!cancelled) setData(result); })
+    getGraph().then(result => {
+      if (cancelled) return;
+      setData(result);
+      if (focus?.labels) {
+        const [from, to] = focus.labels.map(label => result.nodes.find(n => !n.noteId && n.label === label)?.id);
+        if (from && to) setEnds({ from, to });
+      }
+    })
       .catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
-  }, [knowledge, ready, retry]);
+  }, [knowledge, ready, retry, focus]);
 
   const graph = useMemo(() => {
     if (!filtered.length) return null;
@@ -258,6 +265,7 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite, focu
   }, [filtered, knowledge, byCategory, data]);
   const path = knowledge && graph ? shortestPath(graph, ends.from, ends.to) : null;
   const selected = graph?.nodes.find(n => n.id === selection) || graph?.links.find(l => l.id && l.id === selection);
+  const count = graph && knowledge ? graph.nodes.filter(n => n.note).length : filtered.length;
   const shared = graph ? graph.nodes.filter(n => !n.note).length : 0;
 
   function changePath(pair) {
@@ -290,7 +298,7 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite, focu
               onClick={() => { setMode(text); changePath({}); }}>{text}</button>
           ))}
         </div>
-        <p aria-live="polite">{knowledge && graph ? graph.nodes.length - shared : filtered.length} {filtered.length === 1 ? "note" : "notes"} · {shared} {knowledge ? (shared === 1 ? "entity" : "entities") : byCategory
+        <p aria-live="polite">{count} {count === 1 ? "note" : "notes"} · {shared} {knowledge ? (shared === 1 ? "entity" : "entities") : byCategory
           ? shared === 1 ? "category" : "categories"
           : shared === 1 ? "shared keyword" : "shared keywords"}</p>
       </div>

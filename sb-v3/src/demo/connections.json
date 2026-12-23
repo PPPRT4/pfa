@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Gift idea",
+    "text": "Get Mom a rosemary plant for her birthday.",
+    "source": "Mom",
+    "target": "Rosemary plant"
+  },
+  {
+    "title": "Where to buy it",
+    "text": "Green Corner sells rosemary plants for 12 dinars.",
+    "source": "Green Corner",
+    "target": "Rosemary plant"
+  },
+  {
+    "title": "Saturday errand",
+    "text": "Meet Lina at Green Corner on Saturday to pick up the plant.",
+    "source": "Lina",
+    "target": "Green Corner"
+  },
+  {
+    "title": "Cake duty",
+    "text": "Lina will bring a lemon cake to the picnic.",
+    "source": "Lina",
+    "target": "Lemon cake"
+  },
+  {
+    "title": "Drinks",
+    "text": "Sami will bring mint tea to the picnic.",
+    "source": "Sami",
+    "target": "Mint tea"
+  },
+  {
+    "title": "Picnic spot",
+    "text": "Ask Sami to save a shady spot near the lake at Belvedere Park.",
+    "source": "Sami",
+    "target": "Belvedere Park"
+  }
+]
