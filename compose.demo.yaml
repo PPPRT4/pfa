@@ -1,0 +1,100 @@
+name: second-brain-demo
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: local
+
+services:
+  web:
+    <<: *service
+    build: ./sb-v3
+    image: second-brain-demo-web
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set the demo domain}
+    ports:
+      - "${HTTP_BIND:-80}:80"
+      - "${HTTPS_BIND:-443}:443"
+    volumes:
+      - certificates:/data
+      - config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: second-brain-demo-api
+    environment:
+      PUBLIC_DEMO: "true"
+      SECRET_KEY: ${SECRET_KEY:?Set a random signing key}
+      DATABASE_URL: postgresql://demo:${POSTGRES_PASSWORD:?Set a hex database password}@postgres:5432/demo
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set a graph password}
+      WIRO_API_KEY: ${WIRO_API_KEY:?Set the Wiro key}
+      WIRO_API_SECRET: ${WIRO_API_SECRET:-}
+      WIRO_MODEL: ${WIRO_MODEL:?Set the Wiro model}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:?Set the Voyage key}
+      VOYAGE_MODEL: ${VOYAGE_MODEL:?Set the Voyage model}
+      VOYAGE_RERANK_MODEL: ${VOYAGE_RERANK_MODEL:?Set the reranker}
+      DEMO_DAILY_JOBS: ${DEMO_DAILY_JOBS:-500}
+      DEMO_DAILY_GUESTS: ${DEMO_DAILY_GUESTS:-200}
+      ANONYMIZED_TELEMETRY: "false"
+      LANGSMITH_TRACING: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_started
+      chroma:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 20s
+      start_period: 60s
+      start_interval: 3s
+      timeout: 7s
+      retries: 5
+
+  postgres:
+    <<: *service
+    image: postgres:16
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_DB: demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  chroma:
+    <<: *service
+    image: chromadb/chroma@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
+    environment:
+      ANONYMIZED_TELEMETRY: "false"
+    volumes:
+      - chroma:/data
+
+  neo4j:
+    <<: *service
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+    volumes:
+      - neo4j:/data
+
+volumes:
+  certificates:
+  config:
+  postgres:
+  chroma:
+  neo4j:
