@@ -1,3 +1,45 @@
+import React, { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import Demo from "./demo/Demo";
+import { openGuest } from "./utils/api";
 
-export default Demo;
+const Notes = lazy(() => import("./pages/Notes"));
+
+function GuestNotebook() {
+  const [status, setStatus] = useState("opening");
+
+  useEffect(() => {
+    if (status !== "opening") return;
+    let cancelled = false;
+    openGuest().then(
+      () => { if (!cancelled) setStatus("ready"); },
+      () => { if (!cancelled) setStatus("error"); }
+    );
+    return () => { cancelled = true; };
+  }, [status]);
+
+  if (status === "error") {
+    return (
+      <main className="guest-status">
+        <p role="alert">Couldn’t open the notebook. Check your connection and try again.</p>
+        <button className="btn-primary" onClick={() => setStatus("opening")}>Try again</button>
+        <Link className="link" to="/">Back to demo</Link>
+      </main>
+    );
+  }
+  const loading = <p className="guest-status" role="status">Opening your notebook…</p>;
+  if (status === "opening") return loading;
+  return <Suspense fallback={loading}><Notes /></Suspense>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Routes>
+        <Route path="/" element={<Demo />} />
+        <Route path="/notes" element={<GuestNotebook />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

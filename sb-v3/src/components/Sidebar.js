@@ -1,13 +1,10 @@
 import React from "react";
-import { BookCopy, Network, LogOut, MessagesSquare, Plus, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { signOut } from "../utils/api";
+import { BookCopy, Network, ArrowLeft, MessagesSquare, Plus, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { NOTE_TYPES, TYPE_META } from "../utils/classifier";
 import { Brand } from "./Brand";
 
 export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
-  const navigate = useNavigate();
-  const username = sessionStorage.getItem("sb_user") || "Reader";
   const pending = notes.filter((note) => note.apiStatus === "pending").length;
 
   function link(id, Icon, label, count) {
@@ -37,11 +34,9 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
       <div className="rail-foot">
         {pending > 0 && <p role="status">{pending} awaiting indexing</p>}
         <div className="landscape" />
-        <div className="profile">
-          <span>{username.charAt(0).toUpperCase()}</span>
-          <strong>{username}</strong>
-          <button className="icon-button" title="Sign out" aria-label="Sign out"
-            onClick={() => { signOut(); navigate("/", { replace: true }); }}><LogOut /></button>
+        <div className="guest-links">
+          <Link className="btn-ghost" to="/"><ArrowLeft />Back to demo</Link>
+          <small>Guest notebook · This browser</small>
         </div>
       </div>
     </aside>

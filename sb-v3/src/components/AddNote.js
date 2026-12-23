@@ -5,7 +5,7 @@ import { NOTE_TYPES } from "../utils/classifier";
 const LIMIT = 800;
 
 export function draftKeyFor(noteId) {
-  const key = "sb_draft:" + sessionStorage.getItem("sb_user_id");
+  const key = "sb_guest_draft:" + sessionStorage.getItem("sb_guest_id");
   return noteId ? key + ":" + noteId : key;
 }
 

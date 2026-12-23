@@ -21,7 +21,7 @@
   background: var(--rail);
   border-right: 1px solid var(--line);
 }
-.rail-header, .profile, .rail nav button, .topline, .searchbox, .notebook header,
+.rail-header, .rail nav button, .topline, .searchbox, .notebook header,
 .list-tools, .editor-actions, .actions, .metadata, .metadata span, .picker, .ask {
   display: flex;
   align-items: center;
@@ -72,13 +72,6 @@ kbd {
   opacity: .74;
 }
 [data-theme="dark"] .landscape { mix-blend-mode: normal; opacity: .6; }
-.profile { gap: 10px; padding: 18px 20px 18px 26px; border-top: 1px solid var(--line); }
-.profile span {
-  border-radius: 50%; background: var(--tint); color: var(--pine);
-  width: 34px; height: 34px; display: grid; place-items: center; flex: none;
-}
-.profile strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
-.profile button { margin-left: auto; }
 dialog { margin: 0; height: 100dvh; max-height: none; width: min(295px, 90vw); padding: 0; border: 0; color: var(--ink); }
 dialog::backdrop { background: rgb(13 28 23 / 48%); }
 body:has(dialog[open]) { overflow: hidden; }
@@ -233,3 +226,8 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; font
 .citation[open] { flex-basis: 100%; }
 .citation p { padding: 4px 12px; border-left: 2px solid var(--accent); font-size: 14px; }
 .citation mark { background: var(--tint); color: var(--pine); }
+
+.guest-links { display: grid; padding: 12px 20px 20px; justify-items: start; border-top: 1px solid var(--line); }
+.guest-links a { text-decoration: none; color: var(--ink); }
+.guest-links a:hover { background: var(--tint); }
+.guest-links small { color: var(--muted); padding: 3px 14px; }

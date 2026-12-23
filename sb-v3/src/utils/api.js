@@ -1,27 +1,26 @@
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8000";
+const configured = process.env.REACT_APP_API_URL || "http://localhost:8000";
+// Keep the guest cookie on the same site for either local development address.
+const API_BASE = window.location.hostname === "127.0.0.1" && configured === "http://localhost:8000"
+  ? "http://127.0.0.1:8000" : configured;
 
-export function signOut() {
-  ["sb_token", "sb_user", "sb_user_id", "sb_notes"].forEach((key) => sessionStorage.removeItem(key));
-}
+let guest;
+let opening;
 
-export async function request(path, method = "GET", body, authenticated = true) {
-  const token = authenticated && sessionStorage.getItem("sb_token");
+async function send(path, method, body, token) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   try {
     const response = await fetch(API_BASE + path, {
       method, headers, body: JSON.stringify(body), signal: controller.signal,
+      credentials: path === "/guest" ? "include" : "omit",
     });
-    if (response.status === 401 && token && token === sessionStorage.getItem("sb_token")) {
-      signOut();
-      window.location.replace("/login");
-    }
     const data = await response.json();
     if (!response.ok) {
-      throw new Error(typeof data.detail === "string" ? data.detail : "Please check your input and try again.");
+      const error = new Error(typeof data.detail === "string" ? data.detail : "Please try again.");
+      error.status = response.status;
+      throw error;
     }
     return data;
   } finally {
@@ -29,14 +28,35 @@ export async function request(path, method = "GET", body, authenticated = true) 
   }
 }
 
-export async function signIn(email, password, username) {
-  if (username) {
-    await request("/register", "POST", { username, email, password }, false);
+// Share one request between concurrent renders. Only the guest cookie survives a reload.
+export function openGuest() {
+  if (!opening) {
+    opening = send("/guest", "POST", {}).then(session => {
+      if (!session.access_token || !Number.isInteger(session.user_id)) {
+        throw new Error("No guest session");
+      }
+      if (guest && guest.user_id !== session.user_id) {
+        // Never retry a draft or edit in a different notebook.
+        window.location.reload();
+        throw new Error("Notebook changed");
+      }
+      sessionStorage.setItem("sb_guest_id", String(session.user_id));
+      guest = session;
+      return session;
+    }).finally(() => { opening = null; });
   }
-  const user = await request("/login", "POST", { email, password }, false);
-  sessionStorage.setItem("sb_token", user.access_token);
-  sessionStorage.setItem("sb_user", user.username);
-  sessionStorage.setItem("sb_user_id", user.user_id);
+  return opening;
+}
+
+async function request(path, method = "GET", body) {
+  const session = guest || await openGuest();
+  try {
+    return await send(path, method, body, session.access_token);
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    if (guest === session) await openGuest();
+    return send(path, method, body, guest.access_token);
+  }
 }
 
 export const getNotes = () => request("/notes");

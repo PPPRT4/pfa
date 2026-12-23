@@ -10,7 +10,7 @@ const submit = () => Simulate.keyDown(text(), { key: "Enter", ctrlKey: true });
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   sessionStorage.clear();
-  sessionStorage.setItem("sb_user_id", "1");
+  sessionStorage.setItem("sb_guest_id", "1");
   container = document.createElement("div");
   root = createRoot(container);
   Object.defineProperty(window, "crypto", {
@@ -30,17 +30,17 @@ test("a failed draft survives remount and retries with the same ID", async () =>
   await act(async () => submit());
   expect(text().value).toBe("keep this");
   act(() => root.render(null));
-  sessionStorage.setItem("sb_user_id", "2");
+  sessionStorage.setItem("sb_guest_id", "2");
   act(() => root.render(<AddNote onAdd={save} />));
   expect(text().value).toBe("");
   act(() => root.render(null));
-  sessionStorage.setItem("sb_user_id", "1");
+  sessionStorage.setItem("sb_guest_id", "1");
   act(() => root.render(<AddNote onAdd={save} />));
   expect(text().value).toBe("keep this");
   await act(async () => submit());
   expect(save.mock.calls).toEqual([["keep this", "draft-id"], ["keep this", "draft-id"]]);
   expect(text().value).toBe("");
-  expect(sessionStorage.getItem("sb_draft:1")).toBeNull();
+  expect(sessionStorage.getItem("sb_guest_draft:1")).toBeNull();
 });
 
 test("keyboard and button share one in-flight save", async () => {
@@ -68,7 +68,7 @@ test("editing and cancelling keep the new note draft separate", async () => {
   act(() => Simulate.change(text(), { target: { value: "edit draft" } }));
   act(() => Simulate.click(container.querySelector("button.btn-ghost")));
   expect(cancel).toHaveBeenCalled();
-  expect(sessionStorage.getItem("sb_draft:1:17")).toBeNull();
+  expect(sessionStorage.getItem("sb_guest_draft:1:17")).toBeNull();
   act(() => root.render(<AddNote onAdd={jest.fn()} />));
   expect(text().value).toBe("new draft");
 });

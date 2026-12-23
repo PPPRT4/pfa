@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { ArrowDownToLine, CirclePlay, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowDownToLine, ArrowRight, CirclePlay, Play } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
 import notebook from "../art/notebook.webp";
 import "./Demo.css";
@@ -35,8 +36,9 @@ export default function Demo() {
     <div className="showcase">
       <header>
         <Brand />
-        <a href={film + ".mp4"} download><ArrowDownToLine />Download video</a>
+        <a className="icon-button" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /></a>
         <ThemeButton />
+        <Link className="btn-primary" to="/notes">Open notebook <ArrowRight /></Link>
       </header>
       <main>
         <section>
