@@ -1,5 +1,6 @@
 """Durable jobs live on the note row. External model calls never hold row locks."""
 import logging
+from time import monotonic
 from datetime import datetime, timedelta, timezone
 from threading import Event, Thread
 
@@ -8,10 +9,12 @@ from sqlalchemy import or_
 
 if __package__:
     from .database import SessionLocal
-    from .models import Note
+    from . import guests
+    from .models import Note, User
 else:
     from database import SessionLocal
-    from models import Note
+    import guests
+    from models import Note, User
 
 from ai import neo4j, notes_ai
 from ai.note_analyzer import analyze_note
@@ -94,12 +97,38 @@ def process_next(session_factory=SessionLocal):
     return True
 
 
+def cleanup_guests(session_factory=SessionLocal):
+    expired = (User.hashed_password == "!", User.email.endswith("@guest.invalid"),
+               User.guest_seen <= guests.now() - guests.LIFETIME)
+    with session_factory() as db:
+        ids = [uid for uid, in db.query(User.id).filter(*expired).order_by(User.guest_seen).limit(20)]
+    for uid in ids:
+        try:
+            with session_factory.begin() as db:
+                user = db.query(User).filter(User.id == uid, *expired).with_for_update(skip_locked=True).first()
+                if not user:
+                    continue
+                # Fence in-flight indexing. Keep SQL rows until both deletes succeed.
+                notes = db.query(Note).filter_by(user_id=uid)
+                notes.with_entities(Note.id).with_for_update().all()
+                notes_ai.delete_guest(uid)
+                neo4j.delete_guest(uid)
+                notes.delete(synchronize_session=False)
+                db.delete(user)
+        except Exception as exc:
+            logger.warning("Guest cleanup will retry (%s)", type(exc).__name__)
+
+
 def start_worker():
     stop = Event()
 
     def run():
+        next_cleanup = 0
         while not stop.is_set():
             try:
+                if monotonic() >= next_cleanup:
+                    next_cleanup = monotonic() + 60
+                    cleanup_guests()
                 if process_next():
                     continue
             except Exception as exc:

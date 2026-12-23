@@ -1,3 +1,4 @@
+import os
 import logging
 import re
 from functools import lru_cache
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 @lru_cache(maxsize=1)
 def client():
     import chromadb
-    return chromadb.HttpClient(host="localhost", port=8010)
+    return chromadb.HttpClient(host=os.getenv("CHROMA_HOST", "localhost"), port=int(os.getenv("CHROMA_PORT", "8010")))
 
 
 def collection(user_id: int):
@@ -103,3 +104,12 @@ def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
             raise
         logger.warning("Using retrieval order, reranking unavailable (%s)", type(exc).__name__)
         return notes[:limit]
+
+
+def delete_guest(user_id: int):
+    from chromadb.errors import NotFoundError
+
+    try:
+        client().delete_collection(f"user-{user_id}-atoms-v1")
+    except NotFoundError:
+        pass  # Empty guest, or retry after a partial cleanup.

@@ -329,3 +329,34 @@ def test_guest_daily_limits_and_shared_budget(client, monkeypatch):
     clock = clock.replace(hour=0, minute=0, second=0) + timedelta(days=1)
     assert ask().status_code == 200
     assert client.post("/guest", json={}).status_code == 200
+
+
+def test_cleanup_retries_external_failures_and_only_deletes_expired_guests(client, monkeypatch):
+    from backend import guests
+    from backend.models import User
+    personal = account(client, "keep")
+    old = client.post("/guest", json={}).json()
+    headers = {"Authorization": "Bearer " + old["access_token"]}
+    client.post("/add-note", json={"content": "temporary"}, headers=headers)
+    with client.db.begin() as db:
+        db.get(User, old["user_id"]).guest_seen = guests.now() - guests.LIFETIME
+    assert client.get("/notes", headers=headers).status_code == 401
+    active = client.post("/guest", json={}).json()
+    assert active["user_id"] != old["user_id"]
+    vectors = Mock()
+    graph = Mock(side_effect=[TimeoutError(), None])
+    monkeypatch.setattr(jobs.notes_ai, "delete_guest", vectors)
+    monkeypatch.setattr(jobs.neo4j, "delete_guest", graph)
+    jobs.cleanup_guests(client.db)
+    with client.db() as db:
+        assert db.get(User, old["user_id"])
+    jobs.cleanup_guests(client.db)
+    with client.db() as db:
+        assert db.get(User, old["user_id"]) is None
+        assert db.query(Note).filter_by(user_id=old["user_id"]).count() == 0
+        assert db.get(User, active["user_id"])
+        assert db.query(Note).filter_by(user_id=None).count() == 1
+    assert client.get("/notes", headers=personal).status_code == 200
+    assert vectors.call_count == graph.call_count == 2
+    vectors.assert_called_with(old["user_id"])
+    graph.assert_called_with(old["user_id"])

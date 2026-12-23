@@ -158,3 +158,12 @@ def graph_rows(user_id, atom_ids):
                    e{.key, .type, .name} AS source, type(r) AS kind,
                    b{.key, .type, .name} AS target
         """, uid=user_id, ids=atom_ids).data()
+
+
+def delete_guest(user_id: int):
+    with get_driver().session() as session:
+        session.run("""
+            MATCH (n {user_id: $uid})
+            WHERE n:Note OR n:Atom OR n:Entity
+            DETACH DELETE n
+        """, uid=user_id).consume()
