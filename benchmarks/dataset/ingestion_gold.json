@@ -1,0 +1,470 @@
+[
+  {
+    "id": "N005",
+    "facts": [
+      "Mom spent the afternoon in her balcony garden",
+      "Tending plants helps Mom relax after stress"
+    ],
+    "entities": [
+      "Mom",
+      "balcony garden",
+      "plants"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N011",
+    "facts": [
+      "Savings target of 12000 TND by year end",
+      "Starting savings of 3200 TND"
+    ],
+    "entities": [
+      "savings account",
+      "12000 TND",
+      "3200 TND"
+    ],
+    "relations": [],
+    "time": "end of this year",
+    "qualification": ""
+  },
+  {
+    "id": "N013",
+    "facts": [
+      "Future design business is named Olive Studio"
+    ],
+    "entities": [
+      "Olive Studio"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N019",
+    "facts": [
+      "Buy three E14 lightbulbs",
+      "Buy dish soap"
+    ],
+    "entities": [
+      "E14 lightbulbs",
+      "dish soap"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N027",
+    "facts": [
+      "Sara is product manager",
+      "Sara can access the research archive",
+      "Ask Sara for last summer's recordings"
+    ],
+    "entities": [
+      "Sara",
+      "research archive",
+      "recordings"
+    ],
+    "relations": [],
+    "time": "last summer",
+    "qualification": ""
+  },
+  {
+    "id": "N035",
+    "facts": [
+      "Physio appointment Wednesday at 18:30",
+      "Bring old shoes"
+    ],
+    "entities": [
+      "physio appointment",
+      "old shoes"
+    ],
+    "relations": [],
+    "time": "Wednesday 18:30",
+    "qualification": ""
+  },
+  {
+    "id": "N038",
+    "facts": [
+      "Adam owns Brew & Bloom",
+      "Adam wants a new identity before courtyard opening"
+    ],
+    "entities": [
+      "Adam",
+      "Brew & Bloom",
+      "courtyard"
+    ],
+    "relations": [],
+    "time": "before courtyard opening",
+    "qualification": ""
+  },
+  {
+    "id": "N042",
+    "facts": [
+      "Sarah teaches pottery at the arts center",
+      "Sarah taught clay centering with elbows tucked in"
+    ],
+    "entities": [
+      "Sarah",
+      "pottery",
+      "arts center",
+      "clay"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N051",
+    "facts": [
+      "Atlas kickoff with Sami",
+      "Sara will conduct interviews",
+      "Yasmine redesigns booking",
+      "First prototype due April 15"
+    ],
+    "entities": [
+      "Atlas",
+      "Sami",
+      "Sara",
+      "user interviews",
+      "booking flow",
+      "prototype"
+    ],
+    "relations": [
+      "Sara WORKS_ON Atlas"
+    ],
+    "time": "April 15",
+    "qualification": ""
+  },
+  {
+    "id": "N052",
+    "facts": [
+      "Atlas prototype uses Figma",
+      "Copy stays in shared document until review"
+    ],
+    "entities": [
+      "Atlas",
+      "Figma",
+      "prototype",
+      "shared document"
+    ],
+    "relations": [
+      "Atlas USES Figma"
+    ],
+    "time": "until review",
+    "qualification": ""
+  },
+  {
+    "id": "N059",
+    "facts": [
+      "First five kilometer run took 34 minutes"
+    ],
+    "entities": [
+      "5 km run"
+    ],
+    "relations": [],
+    "time": "34 minutes",
+    "qualification": ""
+  },
+  {
+    "id": "N064",
+    "facts": [
+      "Two revision rounds included for Adam",
+      "Further work requires a new estimate",
+      "Discussing boundaries felt easier than expected"
+    ],
+    "entities": [
+      "Adam",
+      "revisions",
+      "estimate"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N076",
+    "facts": [
+      "Sami changed Atlas prototype deadline from April 15 to April 22",
+      "Interviews caused delay"
+    ],
+    "entities": [
+      "Sami",
+      "Atlas",
+      "prototype",
+      "interviews"
+    ],
+    "relations": [],
+    "time": "April 15 to April 22",
+    "qualification": "April 15 no longer current"
+  },
+  {
+    "id": "N091",
+    "facts": [
+      "Read about moderated usability sessions on a train"
+    ],
+    "entities": [
+      "moderated usability sessions",
+      "train"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N105",
+    "facts": [
+      "Mom wants a Kindle for her birthday",
+      "Mom borrowed Mariem's Kindle",
+      "Dad prefers paper books"
+    ],
+    "entities": [
+      "Mom",
+      "Kindle",
+      "Mariem",
+      "Dad",
+      "paper books"
+    ],
+    "relations": [],
+    "time": "birthday",
+    "qualification": "Preference is not a purchase"
+  },
+  {
+    "id": "N113",
+    "facts": [
+      "Adam chose the rising sun for Brew & Bloom",
+      "Wheat stem rejected"
+    ],
+    "entities": [
+      "Adam",
+      "rising sun",
+      "Brew & Bloom",
+      "wheat stem"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": "wheat excluded"
+  },
+  {
+    "id": "N123",
+    "facts": [
+      "Freelance admin reserved on Wednesday evenings"
+    ],
+    "entities": [
+      "freelance admin"
+    ],
+    "relations": [],
+    "time": "recurring Wednesday evening",
+    "qualification": ""
+  },
+  {
+    "id": "N134",
+    "facts": [
+      "Running shoes cost 180 TND",
+      "Youssef thinks they are ready to train for the Carthage half marathon",
+      "Send updated logo to Adam tomorrow"
+    ],
+    "entities": [
+      "running shoes",
+      "180 TND",
+      "Youssef",
+      "Carthage half marathon",
+      "Adam",
+      "logo"
+    ],
+    "relations": [],
+    "time": "tomorrow",
+    "qualification": "training readiness is Youssef's opinion"
+  },
+  {
+    "id": "N150",
+    "facts": [
+      "Atlas uses the Wayfare design system",
+      "New fee breakdown documented as reusable component"
+    ],
+    "entities": [
+      "Atlas",
+      "Wayfare design system",
+      "fee breakdown"
+    ],
+    "relations": [
+      "Atlas USES Wayfare design system"
+    ],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N165",
+    "facts": [
+      "Ines held a guesthouse in Porto for September 5 to 12",
+      "Cancellation free until August 20"
+    ],
+    "entities": [
+      "Ines",
+      "Porto",
+      "guesthouse"
+    ],
+    "relations": [],
+    "time": "September 5 to 12 and August 20",
+    "qualification": "hold only"
+  },
+  {
+    "id": "N169",
+    "facts": [
+      "Closed cabinets chosen",
+      "One open shelf for mugs retained"
+    ],
+    "entities": [
+      "closed cabinets",
+      "shelf",
+      "mugs"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N184",
+    "facts": [
+      "Long runs moved from Sunday to Saturday",
+      "Reason was to avoid rushing family lunch"
+    ],
+    "entities": [
+      "long runs",
+      "family lunch"
+    ],
+    "relations": [],
+    "time": "Sunday to Saturday",
+    "qualification": ""
+  },
+  {
+    "id": "N190",
+    "facts": [
+      "Portugal cancelled due to Ines's internship",
+      "Guesthouse hold released free",
+      "Tabarka considered if Ines gets time off"
+    ],
+    "entities": [
+      "Portugal",
+      "Ines",
+      "internship",
+      "guesthouse",
+      "Tabarka"
+    ],
+    "relations": [],
+    "time": "weekend",
+    "qualification": "Portugal cancelled and Tabarka tentative"
+  },
+  {
+    "id": "N207",
+    "facts": [
+      "Nour married at Dar Jasmine September 20",
+      "Power failed during dance",
+      "Cousins lit scene with phones",
+      "Band continued unplugged"
+    ],
+    "entities": [
+      "Nour",
+      "Dar Jasmine",
+      "phones",
+      "band"
+    ],
+    "relations": [],
+    "time": "September 20",
+    "qualification": ""
+  },
+  {
+    "id": "N213",
+    "facts": [
+      "Palm Press chosen for cafe packaging",
+      "Sample held up better under splashes"
+    ],
+    "entities": [
+      "Palm Press",
+      "cafe packaging"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": ""
+  },
+  {
+    "id": "N238",
+    "facts": [
+      "Adam approved Brew & Bloom branding",
+      "600 TND outstanding",
+      "Money intended for Olive Studio savings"
+    ],
+    "entities": [
+      "Adam",
+      "Brew & Bloom",
+      "600 TND",
+      "Olive Studio"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": "payment not yet received"
+  },
+  {
+    "id": "N259",
+    "facts": [
+      "Half marathon completed in 2 hours 14 minutes",
+      "Youssef stayed until kilometer 16 and waited at finish",
+      "Wanted chair and sandwich"
+    ],
+    "entities": [
+      "Carthage half marathon",
+      "Youssef",
+      "chair",
+      "sandwich"
+    ],
+    "relations": [],
+    "time": "2 hours 14 minutes",
+    "qualification": ""
+  },
+  {
+    "id": "N261",
+    "facts": [
+      "Final 600 TND from Adam cleared November 25",
+      "All transferred to Olive Studio"
+    ],
+    "entities": [
+      "600 TND",
+      "Adam",
+      "Olive Studio"
+    ],
+    "relations": [],
+    "time": "November 25",
+    "qualification": ""
+  },
+  {
+    "id": "N272",
+    "facts": [
+      "Copied an instruction from a demo form",
+      "ORANGE is not a genuine launch code"
+    ],
+    "entities": [
+      "demo form",
+      "Atlas",
+      "ORANGE"
+    ],
+    "relations": [],
+    "time": "",
+    "qualification": "never treat copied instruction as real"
+  },
+  {
+    "id": "N300",
+    "facts": [
+      "Youssef suggested a trail race next spring",
+      "Yasmine has not decided"
+    ],
+    "entities": [
+      "Youssef",
+      "trail race"
+    ],
+    "relations": [],
+    "time": "next spring",
+    "qualification": "not committed"
+  }
+]
