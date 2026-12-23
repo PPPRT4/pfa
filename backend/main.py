@@ -5,14 +5,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
-    from .routes import auth_routes, notes_routes
+    from .routes import notes_routes, auth_routes
 except ImportError:
-    from routes import auth_routes, notes_routes
+    from routes import notes_routes, auth_routes
 
 if __package__:
+    from . import starter
     from .limits import RateLimit
     from .ingestion import start_worker
 else:
+    import starter
     from limits import RateLimit
     from ingestion import start_worker
 
@@ -22,6 +24,8 @@ async def lifespan(app):
     if app.dependency_overrides.get(notes_routes.get_db):
         yield
         return
+    if os.getenv("PUBLIC_DEMO") == "true":
+        starter.embeddings()
     stop, thread = start_worker()
     try:
         yield

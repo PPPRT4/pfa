@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, WIRO_API_KEY="test", VOYAGE_API_KEY="test",
+os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, WIRO_API_KEY="test", VOYAGE_API_KEY="test", VOYAGE_MODEL="voyage-4",
                   LANGCHAIN_TRACING_V2="false", LANGSMITH_TRACING="false")
 
 from backend import auth, ingestion as jobs, retrieval
@@ -277,7 +277,11 @@ def test_guest_cookie_resumes_only_its_own_notebook(client):
     assert other.json()["user_id"] != owner
     assert other.cookies["sb_guest"] not in ("arbitrary-key", key)
     second = {"Authorization": "Bearer " + other.json()["access_token"]}
-    assert client.get("/notes", headers=second).json() == []
+    samples = client.get("/notes", headers=second).json()
+    assert len(samples) == 10
+    assert all(n["processingStatus"] == "completed" for n in samples)
+    assert all(n["content"] != "My sketch" for n in samples)
+    assert not jobs.analyze_note.called and not jobs.notes_ai.embed_atoms.called
     assert client.delete(f"/notes/{data['id']}", headers=second).status_code == 404
 
 
@@ -360,3 +364,21 @@ def test_cleanup_retries_external_failures_and_only_deletes_expired_guests(clien
     assert vectors.call_count == graph.call_count == 2
     vectors.assert_called_with(old["user_id"])
     graph.assert_called_with(old["user_id"])
+
+
+def test_samples_recover_without_paid_calls_and_stay_deleted(client, monkeypatch):
+    from backend import guests
+    jobs.neo4j.replace_note.side_effect = TimeoutError()
+    headers = open_guest(client)
+    jobs.neo4j.replace_note.side_effect = None
+    for _ in range(10):
+        assert client.work()
+    assert not client.work()
+    assert not jobs.analyze_note.called and not jobs.notes_ai.embed_atoms.called
+    samples = client.get("/notes", headers=headers).json()
+    assert len(samples) == 10 and all(n["processingStatus"] == "completed" for n in samples)
+    monkeypatch.setattr(guests, "MAX_NOTES", 10)
+    assert client.post("/add-note", json={"content": "full"}, headers=headers).status_code == 429
+    assert client.delete(f"/notes/{samples[0]['id']}", headers=headers).status_code == 200
+    assert len(client.get("/notes", headers=open_guest(client)).json()) == 9
+    assert client.post("/add-note", json={"content": "fits"}, headers=headers).status_code == 200

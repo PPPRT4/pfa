@@ -9,11 +9,11 @@ from sqlalchemy import or_
 
 if __package__:
     from .database import SessionLocal
-    from . import guests
+    from . import guests, starter
     from .models import Note, User
 else:
     from database import SessionLocal
-    import guests
+    import guests, starter
     from models import Note, User
 
 from ai import neo4j, notes_ai
@@ -27,6 +27,26 @@ def enqueue(note, operation="upsert"):
     note.processing_status = "pending"
     note.attempts = 0
     note.retry_at = None
+
+
+def index_note(note, vectors):
+    notes_ai.upsert_note(note.user_id, note.id, note.revision, note.analysis, vectors)
+    neo4j.replace_note(note.user_id, note.id, note.analysis, note.revision)
+    note.pending_sync = note.retry_at = None
+    note.processing_status = "completed"
+
+
+def index_starter_notes(db, user_id):
+    # SQL was committed first. Failed or interrupted work remains in the normal queue.
+    try:
+        notes = db.query(Note).filter_by(user_id=user_id, processing_status="pending",
+                                        revision=1).with_for_update(skip_locked=True).all()
+        for note in notes:
+            index_note(note, [starter.embeddings()[note.content]])
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        logger.warning("Starter indexing deferred (%s)", type(exc).__name__)
 
 
 def process_next(session_factory=SessionLocal):
@@ -63,7 +83,8 @@ def process_next(session_factory=SessionLocal):
                         return True
                     note.analysis = analysis
                     note.title, note.topic = analysis["title"], analysis["topic"]
-            vectors = notes_ai.embed_atoms(analysis["atoms"])
+            atoms = analysis["atoms"]
+            vectors = starter.cached_vectors(atoms) or notes_ai.embed_atoms(atoms)
 
         # Serialize index replacement with edits and deletes of this note.
         with session_factory.begin() as db:
@@ -75,10 +96,7 @@ def process_next(session_factory=SessionLocal):
                 neo4j.replace_note(uid, nid, None)
                 db.delete(note)
             else:
-                notes_ai.upsert_note(uid, nid, rev, analysis, vectors)
-                neo4j.replace_note(uid, nid, analysis, rev)
-                note.pending_sync = note.retry_at = None
-                note.processing_status = "completed"
+                index_note(note, vectors)
     except Exception as exc:
         code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
         logger.warning("Ingestion note=%s revision=%s attempt=%s error=%s status=%s",

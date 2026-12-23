@@ -1,0 +1,12 @@
+[
+  ["Opening night", "Reminder", "The Harbor photo show opens on May 16 at the Old Port.", "Harbor photo show", "RELATED_TO", "Old Port"],
+  ["Poster design", "Research", "Lina is designing the posters for the Harbor photo show.", "Lina", "WORKS_ON", "Harbor photo show"],
+  ["Portrait series", "Research", "The Harbor photo show will feature portraits of local fishermen.", "Fishermen portraits", "PART_OF", "Harbor photo show"],
+  ["Invitation paper", "Idea", "Try warm paper for the Harbor invitation prints.", "Harbor invitations", "USES", "Warm paper"],
+  ["Print deadline", "Task", "Send the Harbor invitations to Cedar Press by May 7.", "Harbor invitations", "DEPENDS_ON", "Cedar Press"],
+  ["Guest list", "Reminder", "The Harbor invitations are for the opening of the Harbor photo show.", "Harbor invitations", "PART_OF", "Harbor photo show"],
+  ["Film pickup", "Task", "Pick up the negatives for the fishermen portraits from Atlas Lab on May 3.", "Fishermen portraits", "DEPENDS_ON", "Atlas Lab"],
+  ["Lighting test", "Reminder", "Sami is testing the lights at the Old Port on May 14.", "Sami", "RELATED_TO", "Old Port"],
+  ["Frames", "Idea", "Use oak frames for the fishermen portraits.", "Fishermen portraits", "USES", "Oak frames"],
+  ["Poster proofs", "Task", "Meet Lina at Cedar Press to check the poster proofs on May 6.", "Lina", "RELATED_TO", "Cedar Press"]
+]
