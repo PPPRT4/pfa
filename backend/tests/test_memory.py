@@ -26,3 +26,26 @@ def test_bad_relationship(change):
     data["atoms"][0]["relationships"][0].update(change)
     with pytest.raises(ValueError):
         Analysis.model_validate(data)
+
+
+def test_wiro_structured_response(monkeypatch):
+    import json
+    from unittest.mock import Mock
+    from ai import providers, note_analyzer
+    monkeypatch.setenv("WIRO_API_KEY", "test")
+    monkeypatch.setenv("WIRO_API_SECRET", "secret")
+    monkeypatch.setenv("WIRO_MODEL", "test/model")
+    caps = {"structured_output_modes": ["json_schema"], "strict_json_schema": True}
+    response = Mock()
+    response.raise_for_status.return_value.json.return_value = {"capabilities": caps}
+    monkeypatch.setattr(providers.httpx, "get", Mock(return_value=response))
+    post = Mock()
+    reply = post.return_value.raise_for_status.return_value.json
+    reply.return_value = {"choices": [{"message": {"content": json.dumps(example())}}]}
+    monkeypatch.setattr(providers.httpx, "post", post)
+    assert note_analyzer.analyze_note("Atlas uses FastAPI.", 7, 1)["atoms"][0]["id"] == "7:1:0"
+    assert post.call_args.kwargs["json"]["response_format"]["json_schema"]["strict"]
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer test:secret"
+    reply.return_value = {"choices": [{"message": {"content": "invalid"}}]}
+    with pytest.raises(ValueError):
+        note_analyzer.analyze_note("Atlas uses FastAPI.", 7, 1)
