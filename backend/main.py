@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -6,7 +8,26 @@ try:
 except ImportError:
     from routes import auth_routes, notes_routes
 
-app=FastAPI()
+if __package__:
+    from .ingestion import start_worker
+else:
+    from ingestion import start_worker
+
+
+@asynccontextmanager
+async def lifespan(app):
+    if app.dependency_overrides.get(notes_routes.get_db):
+        yield
+        return
+    stop, thread = start_worker()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(timeout=3)
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

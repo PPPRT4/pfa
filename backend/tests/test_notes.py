@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, GROQ_API_KEY="test",
                   LANGCHAIN_TRACING_V2="false", LANGSMITH_TRACING="false")
 
-from backend import auth
+from backend import auth, ingestion as jobs
 from backend.database import Base, get_db
 from backend.main import app
 from backend.models import Note
@@ -30,18 +30,23 @@ def client(monkeypatch):
         with session() as db:
             yield db
 
-    def analyze(content):
-        return dict(title=content, topic="Bug", atomic_note=content, entities=["test"], relations=[])
+    def analyze(content, nid, rev):
+        return dict(title=content, topic="Bug", summary=content, atoms=[dict(
+            id=f"{nid}:{rev}:0", type="Fact", text=content, evidence=content,
+            entities=[], relationships=[])])
 
     with session() as db:
         db.add(Note(content="Unassigned", title="Legacy"))
         db.commit()
     app.dependency_overrides[get_db] = test_db
-    monkeypatch.setattr(routes, "analyze_note", analyze)
-    monkeypatch.setattr(routes.notes_ai, "upsert_note", Mock())
-    monkeypatch.setattr(routes.notes_ai, "delete_note", Mock())
-    monkeypatch.setattr(routes.neo4j, "replace_note", Mock())
+    monkeypatch.setattr(jobs, "analyze_note", Mock(side_effect=analyze))
+    monkeypatch.setattr(jobs.notes_ai, "embed_atoms", Mock(return_value=[[1.]]), raising=False)
+    monkeypatch.setattr(jobs.notes_ai, "upsert_note", Mock())
+    monkeypatch.setattr(jobs.notes_ai, "delete_note", Mock())
+    monkeypatch.setattr(jobs.neo4j, "replace_note", Mock())
     with TestClient(app) as client:
+        client.work = lambda: jobs.process_next(session)
+        client.db = session
         yield client
     app.dependency_overrides.clear()
     engine.dispose()
@@ -75,50 +80,67 @@ def test_private_crud_and_retries(client):
     result = client.post("/add-note", headers=alice, json=payload).json()["data"]
     note_id = result["id"]
     url = f"/notes/{note_id}"
-    assert result["aiResult"]["type"] == "Bug"
+    assert result["processingStatus"] == "pending"
     assert client.post("/add-note", headers=alice, json=payload).json()["data"]["id"] == note_id
     assert client.post("/add-note", headers=alice, json=dict(payload, content="other")).status_code == 409
-    routes.notes_ai.upsert_note.assert_called_once_with(1, note_id, "first", "Bug")
-    assert len(client.get("/notes", headers=alice).json()) == 1
+    jobs.analyze_note.assert_not_called()
+    assert client.work() and not client.work()
+    assert jobs.notes_ai.upsert_note.call_args.args[:3] == (1, note_id, 1)
+    assert client.get("/notes", headers=alice).json()[0]["aiResult"]["type"] == "Bug"
     assert client.get("/notes", headers=bob).json() == []
     assert client.put(url, headers=bob, json={"content": "edit"}).status_code == 404
     assert client.delete(url, headers=bob).status_code == 404
+    assert client.post(url + "/retry", headers=bob).status_code == 404
     assert client.post("/add-note", headers=bob, json=payload).json()["data"]["id"] != note_id
     edited = client.put(url, headers=alice, json={"content": "second"}).json()
-    assert edited["aiResult"]["summary"] == "second"
-    routes.notes_ai.upsert_note.assert_called_with(1, note_id, "second", "Bug")
-    assert routes.neo4j.replace_note.call_args.args[2]["atomic_note"] == "second"
-    assert client.delete(url, headers=alice).json()["status"] == "deleted"
-    routes.notes_ai.delete_note.assert_called_once_with(1, note_id)
-    routes.neo4j.replace_note.assert_called_with(1, note_id, None)
+    assert edited["revision"] == 2 and edited["aiResult"]["atoms"] == []
+    assert client.work()
+    assert jobs.neo4j.replace_note.call_args.args[2]["summary"] == "second"
+    assert client.delete(url, headers=alice).json()["status"] == "pending"
     assert client.get("/notes", headers=alice).json() == []
+    assert client.work()
+    jobs.notes_ai.delete_note.assert_called_once_with(1, note_id)
+    jobs.neo4j.replace_note.assert_called_with(1, note_id, None)
     assert len(client.get("/notes", headers=bob).json()) == 1
 
 
-def test_partial_failure_recovers_without_duplicates_or_stale_chat(client):
+def test_partial_failure_recovers_without_duplicate_extraction(client):
     headers = account(client, "alice")
-    payload = {"content": "retry", "request_id": str(uuid4())}
-    graph = routes.neo4j.replace_note
+    note = client.post("/add-note", headers=headers, json={"content": "retry"}).json()["data"]
+    graph = jobs.neo4j.replace_note
     graph.side_effect = ConnectionError()
-    note = client.post("/add-note", headers=headers, json=payload).json()["data"]
-    assert note["apiStatus"] == "pending"
-    assert client.post("/chat", headers=headers, json={"prompt": "hello"}).status_code == 503
+    for _ in range(4):
+        with client.db.begin() as db:
+            db.get(Note, note["id"]).retry_at = None
+        assert client.work()
+    assert client.get("/notes", headers=headers).json()[0]["processingStatus"] == "failed"
     graph.side_effect = None
-    retry = client.post("/add-note", headers=headers, json=payload).json()["data"]
-    assert retry["id"] == note["id"] and retry["apiStatus"] == "success"
-    assert len(client.get("/notes", headers=headers).json()) == 1
-    url = f"/notes/{note['id']}"
-    routes.notes_ai.upsert_note.side_effect = ConnectionError()
-    assert client.put(url, headers=headers, json={"content": "updated"}).json()["apiStatus"] == "pending"
-    routes.notes_ai.upsert_note.side_effect = None
-    assert client.get("/notes", headers=headers).json()[0]["apiStatus"] == "success"
-    assert graph.call_args.args[2]["atomic_note"] == "updated"
-    graph.side_effect = ConnectionError()
-    assert client.delete(url, headers=headers).json()["status"] == "pending"
-    assert client.get("/notes", headers=headers).json() == []
-    graph.side_effect = None
-    assert client.get("/notes", headers=headers).json() == []
-    graph.assert_called_with(1, note["id"], None)
+    assert client.post(f"/notes/{note['id']}/retry", headers=headers).is_success
+    assert client.work()
+    assert client.get("/notes", headers=headers).json()[0]["processingStatus"] == "completed"
+    jobs.analyze_note.assert_called_once()
+
+
+def test_interrupted_and_superseded_extraction(client):
+    headers = account(client, "alice")
+    note = client.post("/add-note", headers=headers, json={"content": "old"}).json()["data"]
+    nid = note["id"]
+    jobs.analyze_note.side_effect = TimeoutError()
+    assert client.work() and not client.work()
+    with client.db.begin() as db:
+        row = db.get(Note, nid)
+        assert not row.analysis and row.content == "old"
+        row.processing_status, row.retry_at = "processing", None
+
+    def edit(*args):
+        client.put(f"/notes/{nid}", headers=headers, json={"content": "new"})
+        return {"title": "old", "topic": "Idea"}
+
+    jobs.analyze_note.side_effect = edit
+    assert client.work()
+    jobs.notes_ai.upsert_note.assert_not_called()
+    latest = client.get("/notes", headers=headers).json()[0]
+    assert latest["content"] == "new" and latest["processingStatus"] == "pending"
 
 
 def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):

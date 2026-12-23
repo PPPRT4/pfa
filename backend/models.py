@@ -23,6 +23,10 @@ class Note(Base):
     request_id = Column(String(36))
     analysis = Column(JSON)
     pending_sync = Column(String(6))
+    revision = Column(Integer, nullable=False, default=1)
+    processing_status = Column(String(12), nullable=False, default="legacy")
+    attempts = Column(Integer, nullable=False, default=0)
+    retry_at = Column(DateTime(timezone=True))
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)
