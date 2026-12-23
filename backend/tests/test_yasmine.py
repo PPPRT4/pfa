@@ -170,3 +170,11 @@ def test_graph_cases_require_graph_recovery_and_complete_citations():
         for change in (dict(graph=[]), dict(vector=[target]), dict(ranked=[anchor])):
             assert not graph_scores(target, row | change, scores)["graph_pass"]
         assert not graph_scores(target, row, dict(scores, citation_coverage=.5))["graph_pass"]
+
+
+def test_langsmith_graph_examples_are_a_separate_split():
+    from benchmarks.langsmith_export import EXAMPLES, example
+    assert len({q["id"] for q in EXAMPLES}) == 106
+    graph = [example(q) for q in EXAMPLES if q["split"] == "graph"]
+    assert len(graph) == 6
+    assert all(item.split == "graph" and set(item.inputs) == {"question"} for item in graph)

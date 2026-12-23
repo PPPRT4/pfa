@@ -164,4 +164,5 @@ ID or reference answer goes into chat. Production retrieval is unchanged.
 citations, a supported answer, full correctness, grounding and completeness,
 and no critical or unsupported claims. This measures recovery under a controlled
 vector omission. It does not estimate natural graph contribution. Results stay
-separate from the 100 ordinary questions and their LangSmith dataset.
+separate from the 100 ordinary questions in the same LangSmith dataset.
+Use `python -m benchmarks.langsmith_export --upload graph` for the graph experiment.

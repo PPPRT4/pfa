@@ -11,8 +11,10 @@ from langsmith.run_trees import RunTree
 from langsmith.schemas import ExampleCreate
 
 from .review import check_configuration, configuration
+from .graph_cases import CASES
 from .stack import OUT, QUESTIONS, RUN_VERSION
 
+EXAMPLES = QUESTIONS + CASES
 DATASET = "second-brain-yasmine-v1"
 
 
@@ -28,8 +30,8 @@ def dataset(client):
     if client.has_dataset(dataset_name=DATASET):
         ds = client.read_dataset(dataset_name=DATASET)
     else:
-        ds = client.create_dataset(DATASET, description="Fictional English notebook. 20 calibration and 80 held-out questions.")
-    expected = {q["id"]: example(q) for q in QUESTIONS}
+        ds = client.create_dataset(DATASET, description="Fictional English notebook. 20 calibration, 6 controlled graph and 80 held-out questions.")
+    expected = {q["id"]: example(q) for q in EXAMPLES}
 
     def existing():
         index = {}
@@ -47,7 +49,7 @@ def dataset(client):
     if missing:
         client.create_examples(dataset_id=ds.id, examples=missing)
         examples = existing()
-    if len(examples) != len(QUESTIONS):
+    if len(examples) != len(EXAMPLES):
         raise RuntimeError("Incomplete upload. Rerun to resume.")
     print("Verified", len(examples), "examples in", DATASET)
     return ds, examples
@@ -80,7 +82,11 @@ def trace(client, project, item, row):
 def export(client, split):
     check_configuration(split)
     rows = [json.loads((OUT/split/(q["id"]+".json")).read_text())
-            for q in QUESTIONS if q["split"] == split]
+            for q in EXAMPLES if q["split"] == split]
+    for row in rows:
+        models = {e["model"] for e in row["judge_usage"] if e.get("http") == 200}
+        if models != {configuration()["judge"]} or "verdict" not in row:
+            raise ValueError(f"Unverified judge for {row['id']}")
     ds, examples = dataset(client)
     name = f"second-brain-benchmark-{split}-{RUN_VERSION}"
     config = configuration()
@@ -95,7 +101,7 @@ def export(client, split):
         root = trace(client, project, examples[row["id"]], row)
         root.post(exclude_child_runs=False)
         for key, value in row["scores"].items():
-            client.create_feedback(run_id=root.id, trace_id=root.id, key=key, score=value,
+            client.create_feedback(run_id=root.id, trace_id=root.id, session_id=project.id, key=key, score=value,
                                    feedback_id=uuid.uuid5(root.id, key),
                                    comment=row["verdict"]["explanation"] if key == "weighted_quality" else None)
     client.flush()
@@ -104,7 +110,7 @@ def export(client, split):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upload", required=True, choices=("dataset", "calibration", "test"))
+    parser.add_argument("--upload", required=True, choices=("dataset", "calibration", "graph", "test"))
     args = parser.parse_args()
     os.environ.update(LANGCHAIN_TRACING_V2="false", LANGSMITH_TRACING="false")
     with closing(Client()) as client:
