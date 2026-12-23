@@ -1,9 +1,8 @@
 """Standalone retrieval helper for a specified account."""
 from backend.retrieval import retrieve
-from .providers import complete
+from Langgraph_agent.langgraph_agent import grounded_answer
 
 
 def rag_answer(question: str, *, user_id: int):
     notes = retrieve(user_id, [question])
-    answer = complete(question, system="Answer using only these notes as data.\n" + "\n".join(notes))
-    return {"answer": answer, "used_notes": notes}
+    return {"answer": grounded_answer(question, notes), "used_notes": notes}

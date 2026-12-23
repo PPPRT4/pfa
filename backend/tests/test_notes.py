@@ -153,13 +153,14 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
     monkeypatch.setattr(jobs.neo4j, "expand", graph)
     monkeypatch.setattr(jobs.neo4j, "graph_rows", Mock(return_value=[]))
-    generate = Mock(side_effect=['["milk"]', "SEARCH", "answer", '{"supported":true}'])
-    monkeypatch.setattr(agent, "safe_generate", generate)
+    generate = Mock(return_value=agent.Selection(matches=[agent.Match(index=0, gift_item="")]))
+    monkeypatch.setattr(agent, "complete", generate)
     response = client.post("/chat", headers=headers, json={"prompt": "milk", "user_id": 2})
-    assert response.json() == {"answer": "answer"}
+    assert response.json() == {"answer": f"“milk on Friday” — Note #{note['id']}"}
     vector.assert_called_once_with(1, ["milk"])
     graph.assert_called_once_with(1, [aid])
-    assert "milk on Friday" in generate.call_args_list[2].args[0]
+    generate.assert_called_once()
+    assert "milk on Friday" in generate.call_args.args[0]
     assert retrieval.retrieve(2, ["milk"]) == []
     client.put(f"/notes/{note['id']}", headers=headers, json={"content": "updated"})
     assert retrieval.retrieve(1, ["milk"]) == []
@@ -202,3 +203,19 @@ def test_delete_cleanup_recovers_and_other_work_continues(client):
     assert client.work()
     with client.db() as db:
         assert db.get(Note, note["id"]) is None
+
+
+def test_empty_notebook_can_use_message_but_never_freeform_chat(client, monkeypatch):
+    headers = account(client, "alice")
+    monkeypatch.setattr(retrieval, "SessionLocal", client.db)
+    select = Mock(return_value=agent.Selection(matches=[agent.Match(index=0, gift_item="tea")]))
+    monkeypatch.setattr(agent, "complete", select)
+    vector = Mock()
+    monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
+    response = client.post("/chat", headers=headers, json={"prompt": "Tell me the weather."})
+    assert response.json() == {"answer": agent.NO_EVIDENCE}
+    select.assert_not_called()
+    response = client.post("/chat", headers=headers, json={
+        "prompt": "Mom likes tea. What can I get her?"})
+    assert response.json() == {"answer": "Gift idea — tea\n“Mom likes tea.” — Your message"}
+    vector.assert_not_called()

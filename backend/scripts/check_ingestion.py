@@ -96,7 +96,7 @@ def check():
     real_search = vec.search_atoms
     vec.search_atoms = lambda uid, qs: [f"{ids[0]}:1:1"]
     docs = retrieval.retrieve(1, ["SQL"])
-    assert len(docs) == 2 and "USES FastAPI" in docs[1], docs
+    assert len(docs) == 2 and docs[1] == {"id": second, "content": "ATLAS uses FastAPI"}, docs
     vec.search_atoms = real_search
     assert c.put(path, headers=alice, json={"content": "Atlas uses Neo4j"}).is_success
     drain()

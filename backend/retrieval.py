@@ -22,6 +22,9 @@ def current_atoms(db, user_id, ids):
 
 
 def retrieve(user_id, queries):
+    with SessionLocal() as db:
+        if not ready_notes(db, user_id).with_entities(Note.id).first():
+            return []
     hits = notes_ai.search_atoms(user_id, queries)
     with SessionLocal() as db:
         valid = current_atoms(db, user_id, hits)
@@ -29,20 +32,15 @@ def retrieve(user_id, queries):
     if not seeds:
         return []
     candidates = seeds + neo4j.expand(user_id, seeds)
-    rows = neo4j.graph_rows(user_id, candidates)
+    # Graph connections and embeddings locate sources. Only original text is evidence.
     with SessionLocal() as db:
         sources = current_atoms(db, user_id, candidates)
         docs = {}
         for key in candidates:
-            if key not in sources:
-                continue
-            note, atom = sources[key]
-            lines = docs.setdefault(note.id, [f"Note {note.id} ({note.created_at.date()}): {note.content}"])
-            lines.append(f"Memory: {atom['text']}")
-            for row in rows:
-                if row["atomId"] == key and row["kind"] and row["noteId"] == str(note.id):
-                    lines.append(f"{row['source']['name']} {row['kind']} {row['target']['name']}")
-        return ["\n".join(lines) for lines in docs.values()]
+            if key in sources:
+                note, _ = sources[key]
+                docs[note.id] = {"id": note.id, "content": note.content}
+        return list(docs.values())
 
 
 def knowledge_graph(db, user_id):
