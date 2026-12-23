@@ -56,3 +56,36 @@ export function buildGraph(notes, byCategory) {
   }
   return { nodes, links };
 }
+
+// Only show connections supported by a visible, current revision of a note.
+export function knowledgeGraph(notes, data) {
+  const visible = new Map(notes.map(note => [note.id, note]));
+  const evidence = new Map();
+  const nodes = new Map();
+  const links = [];
+  const entries = new Map(data.nodes.map(n => [n.id, n]));
+  function vertex(id) {
+    if (!nodes.has(id)) nodes.set(id, { ...entries.get(id), neighbors: [], connections: [] });
+    return nodes.get(id);
+  }
+  for (const item of data.nodes) {
+    const note = visible.get(item.noteId);
+    if (!note || note.revision !== item.revision || note.processingStatus !== "completed") continue;
+    Object.assign(vertex(item.id), { note, type: note.topic, label: note.title || note.content });
+    for (const atom of note.aiResult.atoms) evidence.set(atom.id, { note, atom });
+  }
+  for (const edge of data.links) {
+    const sources = edge.sources.map(ref => evidence.get(ref.atomId)).filter(Boolean);
+    if (!sources.length) continue;
+    const source = vertex(edge.source);
+    const target = vertex(edge.target);
+    const link = { id: JSON.stringify([source.id, edge.kind, target.id]), source, target,
+      kind: edge.kind, label: edge.kind.toLowerCase().replaceAll("_", " "), sources };
+    links.push(link);
+    source.connections.push(link);
+    target.connections.push(link);
+    if (!source.neighbors.includes(target)) source.neighbors.push(target);
+    if (!target.neighbors.includes(source)) target.neighbors.push(source);
+  }
+  return { nodes: Array.from(nodes.values()), links };
+}

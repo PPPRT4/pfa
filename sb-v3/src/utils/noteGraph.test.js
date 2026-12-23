@@ -1,4 +1,4 @@
-import { buildGraph, inPeriod } from "./noteGraph";
+import { buildGraph, knowledgeGraph, inPeriod } from "./noteGraph";
 
 const note = (id, keywords, createdAt) => ({ id, topic: "Idea", aiResult: { keywords }, createdAt });
 
@@ -34,4 +34,17 @@ test("links explicit hashtags even without AI analysis", () => {
   ], false);
   expect(nodes[3].label).toBe("#Café");
   expect(links).toHaveLength(2);
+});
+
+test("knowledge edges only use evidence from visible, current revisions", () => {
+  const notes = [1, 2].map(id => ({ ...note(id, []), revision: 1, processingStatus: "completed",
+    aiResult: { atoms: [{ id: id + ":1:0" }] } }));
+  const data = { nodes: [{ id: "note-1", noteId: 1, revision: 1 }, { id: "note-2", noteId: 2, revision: 1 },
+    { id: "a", label: "Atlas" }, { id: "b", label: "FastAPI" }],
+    links: [{ source: "a", target: "b", kind: "USES", sources: [
+      { atomId: "1:1:0", noteId: 1 }, { atomId: "2:1:0", noteId: 2 }] }] };
+  const { links } = knowledgeGraph([notes[1]], data);
+  expect(links[0].sources).toHaveLength(1);
+  expect(links[0].target.label).toBe("FastAPI");
+  expect(knowledgeGraph([{ ...notes[0], revision: 2 }], data).nodes).toHaveLength(0);
 });

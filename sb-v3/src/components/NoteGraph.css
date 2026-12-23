@@ -80,3 +80,22 @@
   .graph-frame { height: clamp(320px, 49svh, 480px); }
   .graph-toolbar { gap: 8px; }
 }
+.graph-modes { flex-wrap: wrap; }
+.edge-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  color: var(--pine);
+  background: var(--tint);
+  font-size: var(--label-size);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.edge-label:hover { text-decoration: underline; }
+.graph-evidence { border-left: 2px solid var(--accent); padding: 0 14px; margin-top: 16px; }
+.graph-evidence summary { font-size: 14px; color: var(--pine); cursor: pointer; }
+.graph-evidence details { margin-top: 8px; }
+.graph-evidence details p { margin-top: 8px; color: var(--muted); }
+@media (max-width: 560px) {
+  .graph-modes button { font-size: 12px; padding: 8px 6px; }
+}

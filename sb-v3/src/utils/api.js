@@ -56,3 +56,4 @@ export async function askNotes(prompt) {
 }
 
 export const retryNote = (id) => request(`/notes/${id}/retry`, "POST");
+export const getGraph = () => request("/graph");
