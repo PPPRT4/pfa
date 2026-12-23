@@ -137,14 +137,14 @@ python -m benchmarks.langsmith_export --upload test
 
 Export each split after scoring it. The versioned dataset is
 `second-brain-yasmine-v1`. Experiments are named
-`second-brain-benchmark-<split>-v2`. Export uses measured timestamps and
+`second-brain-benchmark-<split>-v3`. Export uses measured timestamps and
 explicit fields. Automatic tracing stays disabled in the benchmark process.
 No local account credentials, vectors or original user data are uploaded.
 
-### Calibration v2
+### Calibration v3
 
 The updated selector and judge write new scores, review sheets and freeze records
-under `benchmarks/results/yasmine-v2/`. The original v1 answers stay untouched.
+under `benchmarks/results/yasmine-v3/`. The original v1 answers stay untouched.
 Both runs use the same v1 ingestion checkpoints and question dataset. Run the
 calibration and extraction steps again with the configured judge before freezing.
 The false abstention rate counts insufficient responses among supported and
@@ -166,3 +166,21 @@ and no critical or unsupported claims. This measures recovery under a controlled
 vector omission. It does not estimate natural graph contribution. Results stay
 separate from the 100 ordinary questions in the same LangSmith dataset.
 Use `python -m benchmarks.langsmith_export --upload graph` for the graph experiment.
+
+### Natural graph contribution
+
+`python -m benchmarks.natural_graph --live` runs retrieval and Voyage reranking
+on the 80 test prompts. No vector results are hidden. There is no chat generation
+or answer grading. This consumes held-out retrieval data, so keep the pipeline
+fixed and do not tune on the results. The graded test still requires human review.
+
+Read `natural-graph.json` in the run folder. Queries without required note groups
+are excluded from recall metrics. A group only counts as a graph gain when none
+of its acceptable notes appeared in vector results and Neo4j supplied at least
+one. The ranked metric also requires that note to survive the cutoff. This
+measures exclusive evidence contributed in one run, not the change in answer
+quality that disabling graph search would cause.
+
+LangSmith provider spans include token and cost metadata. Voyage costs are
+estimates and Wiro costs come from usage receipts. Judge usage stays separate
+in the local report. The original notebook checkpoints remain under yasmine-v1.
