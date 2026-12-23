@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowDownToLine, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { Brand, ThemeButton } from "../components/Brand";
+import { ArrowDownToLine, ChevronLeft, ChevronRight } from "lucide-react";
 import results from "./benchmark.json";
 import "./Benchmark.css";
 
+const resultsUrl = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(results, null, 2));
 const groups = [
   ["retrieval", "Retrieval"],
   ["calibration", "Answer quality"],
@@ -25,7 +24,7 @@ function Retrieval() {
     <div className="findings">
       <section>
         <p className="caption">Held-out retrieval · v3</p>
-        <h2>{percent(recall)}</h2>
+        <p className="score">{percent(recall)}</p>
         <h3>Recall in the top 10</h3>
         <p>On average, how much of the required evidence appeared in the ten highest-ranked notes? This run measured retrieval only. No answers were generated.</p>
         <dl>
@@ -89,7 +88,7 @@ function Graded({ graph }) {
     <div className="findings">
       <section>
         <p className="caption">{graph ? "Controlled diagnostic · v2" : "Calibration · v3"}</p>
-        <h2>{graph ? ratio(scores.graph_pass) : percent(scores.correctness)}</h2>
+        <p className="score">{graph ? ratio(scores.graph_pass) : percent(scores.correctness)}</p>
         <h3>{graph ? "Graph tests passed" : "Mean correctness"}</h3>
         <p>{graph
           ? "We hid one required note from vector search. To pass, Neo4j had to recover it, the reranker had to keep it, and the answer had to cite both notes and earn full marks."
@@ -117,43 +116,36 @@ export default function Benchmark() {
   const [group, setGroup] = useState("retrieval");
   const { indexing, models } = results;
   return (
-    <div className="benchmark">
-      <header>
-        <Link to="/" aria-label="Second Brain home"><Brand /></Link>
-        <ThemeButton />
-        <Link className="btn-primary" to="/notes">Open app <ArrowRight /></Link>
-      </header>
-      <main>
-        <Link to="/" className="return"><ArrowLeft /> Back to demo</Link>
-        <div className="bench-title">
-          <h1>Benchmark<span>.</span></h1>
-          <a className="link" download="second-brain-benchmark.json"
-            href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(results, null, 2))}>
-            <ArrowDownToLine /> Download results
-          </a>
-        </div>
-        <p className="scope">{total} questions across {indexing.completed} fictional notes and {indexing.atoms} extracted memories.</p>
-        <nav aria-label="Benchmark results">
-          {groups.map(([key, title]) => (
-            <button key={key} aria-pressed={group === key} onClick={() => setGroup(key)}>
-              {title} <span>{results[key].cases.length}</span>
-            </button>
-          ))}
-        </nav>
-        {group === "retrieval" ? <Retrieval /> : <Graded key={group} graph={group === "graph"} />}
-        <details className="method">
-          <summary>How we measured it</summary>
-          <dl>
-            <dt>Retrieval</dt>
-            <dd>How much of the evidence appeared in the top {models.rerank_k} notes?</dd>
-            <dt>Answer quality</dt>
-            <dd>Did the answer match the reference, and did the cited notes support it?</dd>
-            <dt>Graph recovery</dt>
-            <dd>Could the graph find a note we deliberately hid from vector search?</dd>
-          </dl>
-          <p>Each test has its own score. An AI judge graded the answers. Human review is pending.</p>
-        </details>
-      </main>
-    </div>
+    <section className="benchmark" id="benchmark" aria-labelledby="benchmark-title">
+      <div className="edition">Evaluation results</div>
+      <div className="bench-title">
+        <h2 id="benchmark-title">Benchmark<span>.</span></h2>
+        <a className="link" download="second-brain-benchmark.json"
+          href={resultsUrl}>
+          <ArrowDownToLine /> Download results
+        </a>
+      </div>
+      <p className="scope">{total} questions across {indexing.completed} fictional notes and {indexing.atoms} extracted memories.</p>
+      <nav aria-label="Benchmark results">
+        {groups.map(([key, title]) => (
+          <button key={key} aria-pressed={group === key} onClick={() => setGroup(key)}>
+            {title} <span>{results[key].cases.length}</span>
+          </button>
+        ))}
+      </nav>
+      {group === "retrieval" ? <Retrieval /> : <Graded key={group} graph={group === "graph"} />}
+      <details className="method">
+        <summary>How we measured it</summary>
+        <dl>
+          <dt>Retrieval</dt>
+          <dd>How much of the evidence appeared in the top {models.rerank_k} notes?</dd>
+          <dt>Answer quality</dt>
+          <dd>Did the answer match the reference, and did the cited notes support it?</dd>
+          <dt>Graph recovery</dt>
+          <dd>Could the graph find a note we deliberately hid from vector search?</dd>
+        </dl>
+        <p>Each test has its own score. An AI judge graded the answers. Human review is pending.</p>
+      </details>
+    </section>
   );
 }

@@ -1,7 +1,9 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownToLine, ArrowRight, ChartNoAxesColumn, CirclePlay, Github, Play } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUp, ChartNoAxesColumn, CirclePlay, Github, Play } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
+import Architecture from "./Architecture";
+import Benchmark from "./Benchmark";
 import Connections from "./Connections";
 import notebook from "../art/notebook.webp";
 import "./Demo.css";
@@ -20,6 +22,12 @@ export default function Demo() {
   const [chapter, setChapter] = useState(-1);
   const [failed, setFailed] = useState(false);
 
+  // Sidebar links and old page URLs can arrive before the sections are mounted.
+  useLayoutEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+
   function playAt(time) {
     setStarted(true);
     video.current.currentTime = time;
@@ -34,13 +42,13 @@ export default function Demo() {
   }
 
   return (
-    <div className="showcase">
+    <div className="showcase" id="top">
       <header>
         <Brand />
         <nav aria-label="Explore Second Brain">
           <a href="#tour">Demo</a>
-          <Link to="/architecture">Architecture</Link>
-          <Link to="/benchmark">Benchmark</Link>
+          <a href="#architecture">Architecture</a>
+          <a href="#benchmark">Benchmark</a>
         </nav>
         <ThemeButton />
         <a className="source-link" href="https://github.com/PPPRT4/pfa/tree/main-dev"
@@ -56,16 +64,16 @@ export default function Demo() {
             <p>Ask a question across your notes. Check the original passages and explore the links between people, places and projects.</p>
             <div className="launch">
               <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
-              <Link className="btn-ghost bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
+              <a className="btn-ghost bench-link" href="#benchmark"><ChartNoAxesColumn /> Benchmark</a>
               <small>No sign-in needed</small>
             </div>
           </section>
           <Connections />
         </div>
-        <div className="walkthrough" id="tour">
+        <section className="walkthrough" id="tour" aria-labelledby="tour-title">
           <section>
             <div className="edition">24-second walkthrough</div>
-            <h2>See it in action<span>.</span></h2>
+            <h2 id="tour-title">See it in action<span>.</span></h2>
             <nav aria-label="Video chapters">
               {chapters.map(({ start, title }, i) => (
                 <button key={title} onClick={() => playAt(start)} disabled={failed}
@@ -95,11 +103,14 @@ export default function Demo() {
               </button>
             )}
           </div>
-        </div>
-        <footer><Link to="/architecture">How Second Brain works <ArrowRight /></Link>
-          <Link to="/benchmark">Benchmark results <ArrowRight /></Link>
-        </footer>
+        </section>
+        <Architecture />
+        <Benchmark />
       </main>
+      <footer>
+        <a href="#top"><ArrowUp />Back to top</a>
+        <Link to="/notes">Open Second Brain <ArrowRight /></Link>
+      </footer>
     </div>
   );
 }

@@ -1,8 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowRight, Binary, Blocks, BookOpen, Bot, CheckCheck, Combine,
+import { ArrowDown, Binary, Blocks, BookOpen, Bot, CheckCheck, Combine,
   Database, FileText, GitBranch, Network, Search, Workflow } from "lucide-react";
-import { Brand, ThemeButton } from "../components/Brand";
 import "./Architecture.css";
 
 const steps = {
@@ -28,13 +26,10 @@ export default function Architecture() {
   const [flow, setFlow] = useState("Answer");
   const [selected, select] = useState("expand");
   const [Icon, title, tech, description] = steps[selected];
-  return <div className="architecture">
-    <header><Link to="/"><Brand /></Link><ThemeButton />
-      <Link className="btn-primary" to="/notes">Open app <ArrowRight /></Link>
-    </header>
-    <main>
-      <Link to="/" className="back"><ArrowLeft />Back to demo</Link>
-      <h1>How it works<span>.</span></h1>
+  return (
+    <section className="architecture" id="architecture" aria-labelledby="architecture-title">
+      <div className="edition">Architecture</div>
+      <h2 id="architecture-title">How it works<span>.</span></h2>
       <p>Follow a note from capture to citation. Select a step to inspect its role.</p>
       <div className="flow-tabs">
         {Object.keys(flows).map(key => <button key={key} aria-pressed={flow === key}
@@ -56,16 +51,15 @@ export default function Architecture() {
         </div>
         <div className="flow-info">
           <section aria-live="polite">
-            <Icon /><p>{tech}</p><h2>{title}</h2><p>{description}</p>
+            <Icon /><p>{tech}</p><h3>{title}</h3><p>{description}</p>
           </section>
           <details open>
             <summary>Tools and MCP</summary>
             <p>The app calls Chroma, Neo4j, Voyage and Wiro directly. No external Model Context Protocol (MCP) tools are connected in this deployment.</p>
             <p>Open the activity row under a chat answer to inspect retrieval results, skipped calls and timing.</p>
           </details>
-          <Link className="link" to="/benchmark">Explore the benchmark <ArrowRight /></Link>
         </div>
       </div>
-    </main>
-  </div>;
+    </section>
+  );
 }

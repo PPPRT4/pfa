@@ -1,15 +1,9 @@
-.benchmark { width: min(1100px, 90%); margin: auto; padding-bottom: 70px; }
-.benchmark header, .benchmark a, .bench-title, .benchmark nav, .case-controls, .case-controls label,
+.bench-title, .benchmark nav, .case-controls, .case-controls label,
 .benchmark .measure, .map-key, .map-key li { display: flex; align-items: center; gap: 10px; }
-.benchmark header { padding: 24px 0; border-bottom: 1px solid var(--line); }
-.benchmark header a:first-child, .case-controls label { margin-right: auto; }
-.benchmark a { text-decoration: none; color: inherit; width: fit-content; }
-.benchmark .btn-primary { color: var(--reverse); }
-.benchmark .return { margin: 34px 0 26px; color: var(--muted); font-size: 14px; }
-.benchmark .return:hover { color: var(--accent); }
+.case-controls label { margin-right: auto; }
+.benchmark a { text-decoration: none; width: fit-content; }
 .bench-title { justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
-.bench-title h1 { font-size: clamp(46px, 6vw, 78px); letter-spacing: -.06em; }
-.bench-title a { font-size: 14px; color: var(--pine); }
+.bench-title a { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--pine); }
 .benchmark .scope { color: var(--muted); font-size: 17px; }
 .benchmark nav { margin: 32px 0; border-bottom: 1px solid var(--line); gap: 34px; }
 .benchmark nav button { padding: 12px 0; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
@@ -20,9 +14,9 @@
 .findings { display: grid; grid-template-columns: 4fr 5fr; align-items: start; gap: 7%; }
 .findings section { min-width: 0; }
 .benchmark .caption { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; color: var(--muted); }
-.findings h2 { font-size: clamp(60px, 6vw, 82px); color: var(--pine); margin: 20px 0 2px; line-height: 1; }
+.findings .score { font: 500 clamp(60px, 6vw, 82px)/1 var(--display); letter-spacing: -.04em; color: var(--pine); margin: 20px 0 2px; }
 .findings h3 { font-size: 30px; margin-bottom: 14px; }
-.findings section > p:not(.caption), .method p { color: var(--muted); line-height: 1.65; }
+.findings section > p:not(.caption, .score), .method p { color: var(--muted); line-height: 1.65; }
 .findings dl { margin: 20px 0; }
 .measure { padding: 10px 0; border-top: 1px solid var(--line); justify-content: space-between; font-size: 14px; }
 .measure dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -54,13 +48,7 @@
   .method dd + dt { margin-top: 10px; }
 }
 .casebook details { border-color: var(--edge); margin: 18px 0 -12px; }
-@media (max-width: 780px) {
-  .benchmark { max-width: 560px; }
-  .benchmark header { padding: 16px 0; gap: 4px; }
-  .benchmark .brand { font-size: 20px; gap: 5px; }
-  .benchmark .brand img { width: 26px; }
-  .benchmark .btn-primary { padding: 0 9px; }
-  .benchmark .return { margin: 22px 0; }
+@media (max-width: 920px) {
   .bench-title { gap: 2px; margin-bottom: 12px; }
   .benchmark .scope { font-size: 15px; }
   .benchmark nav { gap: 8px; justify-content: space-between; margin: 18px 0 24px; }

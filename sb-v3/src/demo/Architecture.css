@@ -1,10 +1,4 @@
-.architecture { width: min(1100px, 91%); margin: auto; padding-bottom: 64px; }
-.architecture header, .architecture a, .flow-tabs, .flow-row, .flow-row button { display: flex; align-items: center; gap: 10px; }
-.architecture header { border-bottom: 1px solid var(--line); padding: 20px 0; }
-.architecture header a:first-child { margin-right: auto; color: var(--ink); }
-.architecture a { text-decoration: none; width: fit-content; }
-.architecture .back { margin: 28px 0; color: var(--muted); font-size: 14px; }
-.architecture h1 { font-size: clamp(44px, 6vw, 74px); letter-spacing: -.055em; }
+.flow-tabs, .flow-row, .flow-row button { display: flex; align-items: center; gap: 10px; }
 .architecture p { line-height: 1.65; color: var(--muted); }
 .flow-tabs { border-bottom: 1px solid var(--line); margin: 22px 0; gap: 24px; }
 .flow-tabs button { font-weight: 600; color: var(--muted); padding: 10px 0; border-bottom: 2px solid transparent; }
@@ -19,15 +13,11 @@
 .flow-row:has(button + button) button { align-items: start; flex-direction: column; }
 .flow-row:has(button + button) small { margin: 0; }
 .flow-info section > svg { width: 32px; height: 32px; color: var(--accent); margin: 10px 0; }
-.flow-info h2 { margin: 12px 0; font-size: 36px; }
+.flow-info h3 { margin: 12px 0; font-size: 36px; }
 .flow-info details { margin: 24px 0; padding: 18px 0; border-block: 1px solid var(--line); }
 .flow-info summary { cursor: pointer; font-weight: 600; }
 .flow-info details p { margin-top: 12px; font-size: 14px; }
-@media (max-width: 760px) {
-  .architecture header { gap: 3px; }
-  .architecture .brand { font-size: 19px; gap: 4px; }
-  .architecture .brand img { width: 24px; }
-  .architecture .btn-primary { padding: 0 8px; }
+@media (max-width: 920px) {
   .blueprint { grid-template-columns: 1fr; gap: 20px; }
   .flow { padding: 12px; }
   .flow-row button { padding: 9px; flex-wrap: wrap; gap: 5px; font-size: 13px; }
