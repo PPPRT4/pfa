@@ -7,6 +7,8 @@ absolute imports like `Langgraph_agent.*`.
 
 from __future__ import annotations
 
+import os
+
 try:
     # Preferred when executed as a module: `python -m Langgraph_agent.scripts.test_agent`
     from ..langgraph_agent import build_graph  # type: ignore
@@ -26,6 +28,7 @@ if __name__ == "__main__":
 
     # Initial input state
     initial_state = {
+        "user_id": int(os.environ["EVAL_USER_ID"]),
         "query": "does my mom hates anything?",
         "history": []
     }

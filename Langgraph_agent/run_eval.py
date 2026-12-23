@@ -1,6 +1,6 @@
 from langsmith.evaluation import evaluate
 from Langgraph_agent.eval_agent import run_my_agent
-from groq import Groq
+from ai.providers import complete
 from dotenv import load_dotenv
 import os
 
@@ -29,9 +29,6 @@ def safe_parse(output):
         "reason": output
     }
 
-
-api_key = os.getenv("GROQ_API_KEY")
-client = Groq(api_key=api_key)
 
 @run_evaluator
 def correctness_evaluator(run, example):
@@ -127,20 +124,7 @@ Return format:
 }}
 """
 
-    response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        temperature=0,
-        messages=[
-            {"role": "system", "content": "You are a strict AI evaluator."},
-            {"role": "user", "content": prompt}
-        ]
-    )
-
-    output = response.choices[0].message.content
-
-    # try to extract score safely
-
-    output = response.choices[0].message.content
+    output = complete(prompt, system="You are a strict AI evaluator.")
     result = safe_parse(output)
 
     return {

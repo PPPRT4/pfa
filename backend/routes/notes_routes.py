@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from langsmith import tracing_context
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,11 +26,13 @@ if root not in sys.path:
 from Langgraph_agent.langgraph_agent import build_graph
 if __package__ == "backend.routes":
     from ..ingestion import enqueue
+    from .. import retrieval
 else:
     from ingestion import enqueue
+    import retrieval
 
 router = APIRouter()
-graph_app = build_graph()
+graph_app = build_graph(retrieval.retrieve)
 logger = logging.getLogger(__name__)
 
 
@@ -132,7 +135,8 @@ def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
                     user_id: int = Depends(current_user_id)):
     db.commit()
     try:
-        result = graph_app.invoke({"query": payload.prompt, "user_id": user_id})
+        with tracing_context(enabled=False):
+            result = graph_app.invoke({"query": payload.prompt, "user_id": user_id})
         return {"answer": result.get("answer", "No answer")}
     except Exception as exc:
         logger.warning("Chat unavailable (%s)", type(exc).__name__)

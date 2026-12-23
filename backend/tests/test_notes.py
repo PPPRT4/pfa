@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, GROQ_API_KEY="test",
                   LANGCHAIN_TRACING_V2="false", LANGSMITH_TRACING="false")
 
-from backend import auth, ingestion as jobs
+from backend import auth, ingestion as jobs, retrieval
 from backend.database import Base, get_db
 from backend.main import app
 from backend.models import Note
@@ -145,13 +145,21 @@ def test_interrupted_and_superseded_extraction(client):
 
 def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     headers = account(client, "alice")
-    vector, graph = Mock(return_value=[]), Mock(return_value=[])
-    monkeypatch.setattr(agent, "chercher_notes", vector)
-    monkeypatch.setattr(agent, "search_graph", graph)
-    monkeypatch.setattr(agent, "safe_generate", Mock(side_effect=[
-        '["milk"]', "SEARCH", "answer", '{"supported":true}'
-    ]))
+    note = client.post("/add-note", headers=headers, json={"content": "milk on Friday"}).json()["data"]
+    assert client.work()
+    aid = f"{note['id']}:1:0"
+    monkeypatch.setattr(retrieval, "SessionLocal", client.db)
+    vector, graph = Mock(return_value=[aid]), Mock(return_value=[])
+    monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
+    monkeypatch.setattr(jobs.neo4j, "expand", graph)
+    monkeypatch.setattr(jobs.neo4j, "graph_rows", Mock(return_value=[]))
+    generate = Mock(side_effect=['["milk"]', "SEARCH", "answer", '{"supported":true}'])
+    monkeypatch.setattr(agent, "safe_generate", generate)
     response = client.post("/chat", headers=headers, json={"prompt": "milk", "user_id": 2})
     assert response.json() == {"answer": "answer"}
-    vector.assert_called_once_with("milk", user_id=1)
-    graph.assert_called_once_with("milk", user_id=1)
+    vector.assert_called_once_with(1, ["milk"])
+    graph.assert_called_once_with(1, [aid])
+    assert "milk on Friday" in generate.call_args_list[2].args[0]
+    assert retrieval.retrieve(2, ["milk"]) == []
+    client.put(f"/notes/{note['id']}", headers=headers, json={"content": "updated"})
+    assert retrieval.retrieve(1, ["milk"]) == []
