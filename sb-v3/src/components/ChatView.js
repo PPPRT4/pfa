@@ -60,7 +60,8 @@ export default function ChatView({ active, notes, onWrite }) {
   }
 
   const prompts = notes.some(n => n.content?.includes("Mom’s birthday picnic"))
-    ? ["When and where is Mom’s birthday picnic?", "What gift did I plan for Mom, and where can I buy it?"]
+    ? ["When and where is Mom’s birthday picnic?", "What gift did I plan for Mom, and where can I buy it?",
+      "Where am I meeting the person bringing the lemon cake?"]
     : ["What plans have I made?",
       notes.some(n => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
 

@@ -90,6 +90,7 @@ test("offers questions about the starter notes", () => {
   const root = createRoot(container);
   act(() => root.render(<ChatView active notes={[{ content: "Mom’s birthday picnic is at Belvedere Park on May 16 at noon." }]} />));
   expect(container.textContent).toContain("When and where is Mom’s birthday picnic?");
+  expect(container.textContent).toContain("Where am I meeting the person bringing the lemon cake?");
   expect(container.textContent).toContain("What gift did I plan for Mom, and where can I buy it?");
   act(() => root.unmount());
 });
