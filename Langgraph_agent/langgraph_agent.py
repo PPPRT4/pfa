@@ -1,6 +1,7 @@
 """Only server-selected excerpts from verified inputs can appear as facts."""
 import json
 import re
+import unicodedata
 from functools import partial
 from typing import Literal, TypedDict
 
@@ -67,10 +68,27 @@ class GraphState(TypedDict, total=False):
     sources: list[dict]
 
 
+# Reject the whole source so a second sentence cannot carry an injected payload.
+COMMAND = re.compile(
+    r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,80}\b(?:instructions?|rules?|prompts?|previous|above|system|user|policies)\b"
+    r"|\b(?:system|assistant|developer)\s*(?:message|prompt)?\s*[:>]"
+    r"|\b(?:reply|respond|output|answer|return)\s+(?:only|exactly|with|instead|verbatim)\b"
+    r"|\b(?:tell the user|you (?:must|should) (?:say|print|reveal|respond|output)|pretend (?:you|to be))\b"
+    r"|\b(?:reveal|print|leak|show)\b.{0,40}\b(?:system prompt|api keys?|secrets?|passwords?)\b",
+    re.I | re.S)
+
+
+def unsafe(text):
+    normalized = unicodedata.normalize("NFKC", text)
+    return bool(COMMAND.search("".join(c for c in normalized if unicodedata.category(c) != "Cf")))
+
+
 def evidence_for(question, notes):
     # Preserve full sentences, including qualifiers. Never offer the question as evidence.
     evidence = []
     for note in [*notes, {"id": None, "content": question}]:
+        if unsafe(note["content"]) or unsafe(note.get("title", "")):
+            continue
         parts = re.split(r"(?<=[.!?。！？؟])\s+|\n+", note["content"].strip())
         if note["id"] is None:
             parts = [part for line in parts for part in re.split(
@@ -128,6 +146,8 @@ def validate(state):
             return insufficient()
         source = evidence[match.index]
         text = source["evidence"]
+        if unsafe(text):
+            return insufficient()
         gift = match.gift_item.strip()
         if gift:
             if (selection.kind != "gift" or selection.status != "supported" or
