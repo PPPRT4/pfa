@@ -85,3 +85,27 @@ Une source du message contient uniquement `type` égal à `message` et `evidence
 Si une note citée change pendant la réponse, le serveur renvoie 409.
 En cas d’indisponibilité du reclassement Voyage, le serveur conserve les premières
 notes vérifiées. Une panne du service de réponse renvoie 503.
+
+### Progression facultative du chat
+
+Le navigateur peut demander `Accept: application/x-ndjson` sur le même
+`POST /chat`. Chaque ligne contient un objet JSON. Les événements `stage`
+indiquent successivement `retrieve`, `rerank`, `select` et `validate`.
+La dernière ligne contient soit la réponse vérifiée et `trace`, soit
+`error` et `failed` si une étape échoue après le début du flux.
+Les erreurs d’authentification et de quota précèdent le flux.
+
+La trace fournit les durées en millisecondes, l’état du reclassement,
+l’utilisation du modèle et les identifiants des documents retrouvés.
+Chaque document indique sa révision, son rang éventuel et les identifiants
+des extraits retrouvés par vecteur ou ajoutés par le graphe.
+Le client affiche le contenu de la révision correspondante dans ses notes.
+Sans cet en-tête, le contrat JSON reste inchangé.
+
+### Import de texte
+
+Le navigateur découpe localement les fichiers UTF-8 `.md` et `.txt`
+en sections de 800 caractères maximum. Chaque requête `POST /add-note`
+utilise un UUID distinct et un champ facultatif `imported`, par exemple
+`{"name":"voyage.md","part":1,"total":2}`. Les réponses de notes renvoient
+ces métadonnées et le nombre de tentatives d’indexation dans `attempts`.

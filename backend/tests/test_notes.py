@@ -225,7 +225,8 @@ def test_empty_notebook_can_use_message_but_never_freeform_chat(client, monkeypa
     vector.assert_not_called()
 
 
-def test_citation_invalidated_by_concurrent_edit(client, monkeypatch):
+@pytest.mark.parametrize("stream", [False, True])
+def test_citation_invalidated_by_concurrent_edit(client, monkeypatch, stream):
     headers = account(client, "alice")
     nid = client.post("/add-note", headers=headers, json={"content": "Meeting at 3."}).json()["data"]["id"]
     assert client.work()
@@ -239,8 +240,14 @@ def test_citation_invalidated_by_concurrent_edit(client, monkeypatch):
         return agent.Selection(kind="recall", status="supported", matches=[agent.Match(index=0, gift_item="")])
 
     monkeypatch.setattr(agent, "complete", edit)
+    if stream:
+        headers["Accept"] = "application/x-ndjson"
     result = client.post("/chat", headers=headers, json={"prompt": "When?"})
-    assert result.status_code == 409 and "Meeting" not in result.text
+    assert "Meeting" not in result.text
+    if stream:
+        assert '"failed": "validate"' in result.text and '"answer"' not in result.text
+    else:
+        assert result.status_code == 409
 
 
 def test_provider_failure_differs_from_insufficient_evidence(client, monkeypatch):
