@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { forceCollide, forceLink, forceSimulation, forceX, forceY } from "d3-force";
-import { CalendarDays, ChevronDown, Maximize, Minus, Network, Plus, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Maximize, Minus, Network, Plus, X, FileText as FileIcon, UserRound, MapPin, Building2, Box, Route, Lightbulb, Cpu, Folder } from "lucide-react";
 import { TYPE_META } from "../utils/classifier";
 import { getGraph } from "../utils/api";
-import { buildGraph, knowledgeGraph, picnicPath, inPeriod, PERIODS } from "../utils/noteGraph";
+import { buildGraph, knowledgeGraph, picnicPath, shortestPath, inPeriod, PERIODS } from "../utils/noteGraph";
 import "./NoteGraph.css";
 
 function layout({ nodes, links }) {
@@ -28,7 +28,10 @@ function layout({ nodes, links }) {
   return { nodes, links, width, height };
 }
 
-function MapCanvas({ graph, selected, onSelect }) {
+const entityIcons = { Person: UserRound, Place: MapPin, Organization: Building2, Technology: Cpu,
+  Concept: Lightbulb, Project: Folder, Other: Box };
+
+function MapCanvas({ graph, selected, onSelect, path }) {
   const frame = useRef(null);
   const drag = useRef(null);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
@@ -71,7 +74,7 @@ function MapCanvas({ graph, selected, onSelect }) {
   }
 
   const { sx = 1, sy = 1 } = view;
-  const related = new Set(selected?.kind ? [selected.source, selected.target] : selected?.neighbors);
+  const related = new Set(path ? path.nodes : selected?.kind ? [selected.source, selected.target] : selected?.neighbors);
   return (
     <div className="graph-frame">
       <div className="graph-canvas" ref={frame} onPointerDown={startDrag} onPointerMove={move}
@@ -91,11 +94,13 @@ function MapCanvas({ graph, selected, onSelect }) {
               const offset = kind ? Math.min(.4, 28 / (Math.hypot(dx, dy) || 1)) : 0;
               return <line key={link.id || source.id + target.id} x1={source.x} y1={source.y}
                 x2={target.x - dx * offset} y2={target.y - dy * offset}
-                markerEnd={kind ? "url(#direction)" : undefined}
-                className={selected === link || selected === source || selected === target ? "lit" : ""} />;
+                markerEnd={kind && kind !== "MENTIONS" ? "url(#direction)" : undefined}
+                className={path ? (path.links.includes(link) ? "lit" : "muted") :
+                  selected === link || selected === source || selected === target ? "lit" :
+                  kind === "MENTIONS" ? "mention" : ""} />;
             })}
           </svg>
-          {links.map(link => link.kind && (selected === link || selected === link.source || selected === link.target) && (
+          {links.map(link => link.kind && selected === link && (
             <button className="edge-label" key={link.id} onClick={() => onSelect(link)}
               style={{ left: (link.source.x + link.target.x) * sx / 2, top: (link.source.y + link.target.y) * sy / 2 }}>
               {link.label}
@@ -103,13 +108,16 @@ function MapCanvas({ graph, selected, onSelect }) {
           ))}
           {nodes.map(node => {
             const { Icon } = TYPE_META[node.type] || TYPE_META.Idea;
+            const Symbol = entityIcons[node.type];
             return (
               <button key={node.id} title={node.label}
                 className={`vertex ${node.note ? node.type : "junction"}`}
-                data-dim={Boolean(selected && selected !== node && !related.has(node))}
+                data-kind={node.note ? "note" : node.type}
+                data-dim={Boolean((path || selected) && selected !== node && !related.has(node))}
+                data-path={Boolean(path?.nodes.includes(node))}
                 aria-pressed={selected === node} onClick={() => onSelect(node)}
                 style={{ left: node.x * sx, top: node.y * sy }}>
-                <span>{node.note ? <Icon /> : node.neighbors.length}</span>
+                <span>{node.note ? <Icon /> : Symbol ? <Symbol /> : node.neighbors.length}</span>
                 <b>{node.label}</b>
               </button>
             );
@@ -146,14 +154,46 @@ function Inspector({ node, onSelect, byCategory }) {
   );
 }
 
-function KnowledgeInspector({ graph, item, onSelect }) {
-  const path = picnicPath(graph);
-  if (path && !item) return (
-    <p className="graph-tip">Where am I meeting the person bringing the lemon cake?{" "}
-      <button className="link" onClick={() => onSelect(path.person)}>Trace the connection</button>
-    </p>
+function PathExplorer({ graph, path, ends, change, onSelect }) {
+  const example = picnicPath(graph);
+  const options = [...graph.nodes].sort((a,b) => a.label.localeCompare(b.label));
+  return (
+    <div className="path-explorer">
+      <div className="ends">
+        <Route aria-hidden="true" />
+        {["from", "to"].map(key => <label key={key}>
+          <span>{key === "from" ? "From" : "To"}</span>
+          <select aria-label={"Trace " + key} value={ends[key] || ""}
+            onChange={e => change({ ...ends, [key]: e.target.value })}>
+            <option value="">Choose a note or entity</option>
+            {options.map(n => <option key={n.id} value={n.id}
+              disabled={ends[key === "from" ? "to" : "from"] === n.id}>
+              {n.label} · {n.note ? "Note" : n.type}
+            </option>)}
+          </select>
+        </label>)}
+        {(ends.from || ends.to) && <button className="icon-button" onClick={() => change({})}
+          aria-label="Reset path"><X /></button>}
+      </div>
+      {path ? <div className="path-record">
+        <strong>{path.nodes.map(node => node.label).join("  →  ")}</strong>
+        <ol>{path.links.map(link => <li key={link.id}>
+          <button className="link" onClick={() => onSelect(link)}>
+            {link.source.label} {link.label} {link.target.label}
+          </button>
+          <p>{link.sources[0].atom.evidence} <small> · {link.sources[0].note.title}</small></p>
+        </li>)}</ol>
+      </div> : ends.from && ends.to ?
+        <p role="status">No path in this selection. Try a wider date range or clear search.</p>
+        : example && !ends.from && !ends.to && <p>Where am I meeting the person bringing the lemon cake?{" "}
+          <button className="link" onClick={() => change({ from: example.links[0].target.id,
+            to: example.links[1].target.id })}>Trace the connection</button></p>}
+    </div>
   );
-  if (!item) return <p className="graph-tip">Select a note or entity to see how it connects. Choose a relationship to read its source.</p>;
+}
+
+function KnowledgeInspector({ item, onSelect, startPath }) {
+  if (!item) return null;
   const edge = Boolean(item.kind);
   return (
     <section className="inspector" aria-live="polite">
@@ -173,16 +213,7 @@ function KnowledgeInspector({ graph, item, onSelect }) {
       ) : (
         <>
           <h2>{item.label}</h2>
-          {item === path?.person && (
-            <div className="graph-evidence">
-              <p>{path.links[0].target.label} → {item.label} → {path.links[1].target.label}</p>
-              {path.links.map(link => (
-                <p key={link.id}>{link.sources[0].atom.text}{" "}
-                  <button className="link" onClick={() => onSelect(link)}>{link.sources[0].note.title}</button>
-                </p>
-              ))}
-            </div>
-          )}
+          <button className="link" onClick={() => startPath({ from: item.id })}>Trace from here</button>
           {item.note && <p>{item.note.content}</p>}
           <div className="connections">
             {item.connections.map(link => (
@@ -198,10 +229,11 @@ function KnowledgeInspector({ graph, item, onSelect }) {
   );
 }
 
-export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
+export default function NoteGraph({ notes, searching, clearSearch, onWrite, focus }) {
   const [period, setPeriod] = useState("All time");
   const [mode, setMode] = useState("Knowledge");
-  const [selection, setSelection] = useState(null);
+  const [selection, setSelection] = useState(focus?.to ? null : focus?.from);
+  const [ends, setEnds] = useState(focus?.to ? focus : {});
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -224,8 +256,14 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
     if (!knowledge) return layout(buildGraph(filtered, byCategory));
     return data ? layout(knowledgeGraph(filtered, data)) : null;
   }, [filtered, knowledge, byCategory, data]);
+  const path = knowledge && graph ? shortestPath(graph, ends.from, ends.to) : null;
   const selected = graph?.nodes.find(n => n.id === selection) || graph?.links.find(l => l.id && l.id === selection);
   const shared = graph ? graph.nodes.filter(n => !n.note).length : 0;
+
+  function changePath(pair) {
+    setEnds(pair);
+    setSelection(pair.to ? null : pair.from);
+  }
 
   function select(node) {
     setSelection(node && selected !== node ? node.id : null);
@@ -239,7 +277,7 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
           <CalendarDays />{period}<ChevronDown />
           <select aria-label="Date range" value={period} onChange={(e) => {
             setPeriod(e.target.value);
-            setSelection(null);
+            changePath({});
           }}>
             {PERIODS.map(value => <option key={value}>{value}</option>)}
           </select>
@@ -249,10 +287,10 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
         <div className="graph-modes">
           {["Knowledge", "Shared keywords", "Categories"].map((text) => (
             <button key={text} aria-pressed={mode === text}
-              onClick={() => { setMode(text); setSelection(null); }}>{text}</button>
+              onClick={() => { setMode(text); changePath({}); }}>{text}</button>
           ))}
         </div>
-        <p aria-live="polite">{filtered.length} {filtered.length === 1 ? "note" : "notes"} · {shared} {knowledge ? (shared === 1 ? "entity" : "entities") : byCategory
+        <p aria-live="polite">{knowledge && graph ? graph.nodes.length - shared : filtered.length} {filtered.length === 1 ? "note" : "notes"} · {shared} {knowledge ? (shared === 1 ? "entity" : "entities") : byCategory
           ? shared === 1 ? "category" : "categories"
           : shared === 1 ? "shared keyword" : "shared keywords"}</p>
       </div>
@@ -262,8 +300,15 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
         <p role="alert">Knowledge graph unavailable. <button className="link" onClick={() => setRetry(n => n + 1)}>Try again</button></p>
       ) : knowledge && ready && !data ? <p role="status">Drawing connections…</p> : graph ? (
         <>
-          <MapCanvas graph={graph} selected={selected} onSelect={select} />
-          {knowledge ? <KnowledgeInspector graph={graph} item={selected} onSelect={select} /> : !shared && !selected ? (
+          {knowledge && <div className="graph-legend">
+            <span> <FileIcon /> Note</span><span><UserRound /> Entity</span>
+            <span><i /> Mentions</span><span><i /> Relationship</span>
+          </div>}
+          <MapCanvas graph={graph} selected={selected} onSelect={select} path={path} />
+          {knowledge ? <>
+            <PathExplorer graph={graph} path={path} ends={ends} change={changePath} onSelect={select} />
+            <KnowledgeInspector item={selected} onSelect={select} startPath={changePath} />
+          </> : !shared && !selected ? (
             <p className="graph-tip">Use the same #tag in two notes to connect them. <button className="link" onClick={() => setMode("Categories")}>
               Group by category
             </button></p>

@@ -98,3 +98,29 @@ export function picnicPath(graph) {
     person.connections.find(link => link.target.label === label && link.sources[0]?.note.revision === 1));
   return links.every(Boolean) ? { person, links } : null;
 }
+
+// Walk either way to find connections, retaining each edge's original direction.
+export function shortestPath(graph, start, end) {
+  if (!start || !end || start === end) return null;
+  const first = graph.nodes.find(node => node.id === start);
+  if (!first) return null;
+  const queue = [first];
+  const previous = new Map([[first, null]]);
+  for (const node of queue) {
+    for (const link of node.connections) {
+      const next = link.source === node ? link.target : link.source;
+      if (previous.has(next)) continue;
+      previous.set(next, { node, link });
+      if (next.id === end) {
+        const nodes = [next], links = [];
+        for (let step = previous.get(next); step; step = previous.get(step.node)) {
+          nodes.unshift(step.node);
+          links.unshift(step.link);
+        }
+        return { nodes, links };
+      }
+      queue.push(next);
+    }
+  }
+  return null;
+}

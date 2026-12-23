@@ -1,4 +1,4 @@
-import { buildGraph, knowledgeGraph, picnicPath, inPeriod } from "./noteGraph";
+import { buildGraph, knowledgeGraph, picnicPath, shortestPath, inPeriod } from "./noteGraph";
 
 const note = (id, keywords, createdAt) => ({ id, topic: "Idea", aiResult: { keywords }, createdAt });
 
@@ -59,4 +59,18 @@ test("the picnic walkthrough requires both visible connections", () => {
   expect(picnicPath(graph).person).toBe(person);
   person.connections[0].sources[0].note.revision++;
   expect(picnicPath(graph)).toBeNull();
+});
+
+test("paths can cross a shared entity in reverse and never invent a missing connection", () => {
+  const nodes = ["note1", "note2", "person", "other"].map(id => ({ id, connections: [] }));
+  const edges = nodes.slice(0, 2).map(source => ({ source, target: nodes[2] }));
+  edges.forEach(edge => {
+    edge.source.connections.push(edge);
+    edge.target.connections.push(edge);
+  });
+  const path = shortestPath({ nodes }, "note1", "note2");
+  expect(path.nodes.map(n => n.id)).toEqual(["note1", "person", "note2"]);
+  expect(path.links).toEqual(edges);
+  expect(path.links[1].target.id).toBe("person");
+  expect(shortestPath({ nodes }, "note1", "other")).toBeNull();
 });
