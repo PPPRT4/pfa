@@ -16,6 +16,7 @@ export default function AddNote({ onAdd, note, onCancel, inputRef }) {
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const text = draft?.text ?? note?.content ?? "";
+  const length = Array.from(text).length;
   const prefix = NOTE_TYPES.find((type) => text.startsWith(type + ": ")) || "";
 
   function change(value) {
@@ -33,7 +34,7 @@ export default function AddNote({ onAdd, note, onCancel, inputRef }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (submitting.current || !draft || !text.trim() || text.length > LIMIT) return;
+    if (submitting.current || !draft || !text.trim() || length > LIMIT) return;
     submitting.current = true;
     setLoading(true);
     setError("");
@@ -54,8 +55,8 @@ export default function AddNote({ onAdd, note, onCancel, inputRef }) {
 
   return (
     <form className="editor" onSubmit={submit}>
-      <textarea aria-label={note ? "Edit note" : "New note"} placeholder="What’s on your mind?"
-        rows={note ? 6 : 3} ref={inputRef} autoFocus={Boolean(note)}
+      <textarea aria-label={note ? "Edit note" : "New note"} placeholder="Capture a thought, a plan or a detail…"
+        rows={note ? 6 : 2} ref={inputRef} autoFocus={Boolean(note)}
         value={text} disabled={loading} onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key === "Enter") submit(event);
@@ -70,11 +71,11 @@ export default function AddNote({ onAdd, note, onCancel, inputRef }) {
             {NOTE_TYPES.map((type) => <option key={type}>{type}</option>)}
           </select>
         </label>
-        <small className={text.length > LIMIT ? "danger" : ""}>{text.length} / {LIMIT}</small>
+        <small className={length > LIMIT ? "danger" : ""}>{length} / {LIMIT}</small>
         {note && <button type="button" className="btn-ghost" disabled={loading}
           onClick={() => { sessionStorage.removeItem(key); onCancel(); }}>Cancel</button>}
         <button type="submit" className="btn-primary" title="Save (Ctrl or ⌘ + Enter)"
-          disabled={loading || !draft || !text.trim() || text.length > LIMIT}>
+          disabled={loading || !draft || !text.trim() || length > LIMIT}>
           {loading ? "Saving…" : note ? "Save changes" : "Save note"}<ArrowUp />
         </button>
       </div>

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownWideNarrow, Menu, Search, X } from "lucide-react";
+import { ArrowDownWideNarrow, Menu, Search, X, Network, SlidersHorizontal } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
 import Sidebar from "../components/Sidebar";
+import ImportText from "../components/ImportText";
 import AddNote from "../components/AddNote";
 import NoteCard from "../components/NoteCard";
 import ChatView from "../components/ChatView";
@@ -21,6 +22,9 @@ export default function Notes() {
   const editor = useRef(null);
   const finder = useRef(null);
   const [chat, setChat] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [focus, setFocus] = useState(null);
+  const [syncIssue, setSyncIssue] = useState(false);
   const graph = active === "graph";
 
   useEffect(() => {
@@ -43,6 +47,7 @@ export default function Notes() {
       try {
         const saved = await getNotes();
         if (cancelled) return;
+        setSyncIssue(false);
         const byId = new Map(saved.map(n => [n.id, n]));
         setNotes(current => current.flatMap(note => {
           if (!working.includes(note)) return [note];
@@ -51,7 +56,7 @@ export default function Notes() {
           return [latest.revision >= note.revision ? latest : note];
         }));
       } catch {
-        if (!cancelled) timer = setTimeout(refresh, 5000);
+        if (!cancelled) { setSyncIssue(true); timer = setTimeout(refresh, 5000); }
       }
     }
     timer = setTimeout(refresh, 2500);
@@ -64,10 +69,18 @@ export default function Notes() {
       setChat(open => !open);
       return;
     }
+    setFocus(null);
+    setFilter("all");
     setActive(id);
     setSearch("");
     window.scrollTo(0, 0);
   }, []);
+
+  function explore(from, to) {
+    select("graph");
+    setFocus({ from, to });
+    if (window.matchMedia("(max-width: 1150px)").matches) setChat(false);
+  }
 
   const write = useCallback(() => {
     setChat(false);
@@ -92,8 +105,9 @@ export default function Notes() {
     return () => window.removeEventListener("keydown", shortcut);
   }, [write]);
 
-  async function handleAdd(content, requestId) {
-    const saved = await postNote(content, requestId);
+  async function handleAdd(content, requestId, imported) {
+    const saved = await postNote(content, requestId, imported);
+    setFilter("all");
     setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
     setActive((current) => current === "graph" ? current : "all");
     setSearch("");
@@ -116,14 +130,22 @@ export default function Notes() {
   }
 
   const query = search.trim().toLowerCase();
+  const indexed = notes.filter(n => n.processingStatus === "completed");
+  const entities = new Set(indexed.flatMap(n => n.aiResult.keywords.map(k => k.toLowerCase())));
+  const memories = indexed.reduce((total, note) => total + note.aiResult.atoms.length, 0);
   const visible = notes.filter((note) => {
     if (!graph && active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
-    const fields = [note.title, note.content, note.aiResult?.summary, ...(note.aiResult?.keywords || [])];
+    if (!graph && filter !== "all") {
+      if (filter === "files" && !note.imported) return false;
+      if (filter === "working" && !["pending", "processing"].includes(note.processingStatus)) return false;
+      if (["completed", "failed"].includes(filter) && note.processingStatus !== filter) return false;
+    }
+    const fields = [note.imported?.name, note.title, note.content, note.aiResult?.summary, ...(note.aiResult?.keywords || [])];
     return !query || fields.join(" ").toLowerCase().includes(query);
   });
   if (oldest) visible.reverse();
   const sidebar = { active, chat, notes, onSelect: select, onWrite: write };
-  const date = new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
+
 
   return (
     <div className="workspace" data-chat={chat}>
@@ -142,37 +164,53 @@ export default function Notes() {
           <Brand />
           <div className="searchbox">
             <Search />
-            <input ref={finder} value={search} aria-label="Search notes" placeholder="Search notes…"
+            <input ref={finder} value={search} aria-label="Search notes" placeholder="Search notes, files and entities…"
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setSearch(""); }} />
             {search ? <button className="icon-button" aria-label="Clear search" onClick={() => setSearch("")}>
               <X />
             </button> : <kbd>/</kbd>}
           </div>
-          <ThemeButton />
+          <div className="utilities">
+            <ImportText count={notes.length} onAdd={handleAdd} />
+            <ThemeButton />
+          </div>
         </div>
 
+        {syncIssue && <p role="status">Indexing updates interrupted. Reconnecting…</p>}
         {status === "error" && <p role="alert">Couldn’t load your notes.{" "}
           <button className="link" onClick={() => setStatus("loading")}>Try again</button>
         </p>}
         {graph && status !== "error" && (
           <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
             {status === "loading" ? <p role="status">Loading your notes…</p> : (
-              <NoteGraph notes={visible} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
+              <NoteGraph key={focus ? JSON.stringify(focus) : "graph"} focus={focus} notes={visible} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
             )}
           </React.Suspense>
         )}
         <section className="library" hidden={graph}>
           <header>
             <h1>{TYPE_META[active]?.label || "All notes"}<span>.</span></h1>
-            <time>{date}</time>
+            <button className="btn-ghost graph-shortcut" onClick={() => select("graph")}><Network />View graph</button>
           </header>
+          <div className="overview" aria-label="Workspace totals">
+            <span><b>{indexed.length}</b> indexed notes</span><span><b>{memories}</b> memories</span>
+            <span><b>{entities.size}</b> entities</span>
+          </div>
           <AddNote onAdd={handleAdd} inputRef={editor} />
 
           <div className="list-tools">
             <h2 className="eyebrow" aria-live="polite">
               {query ? "Search results" : "Saved notes"} &nbsp; / &nbsp; {visible.length}
             </h2>
+            <label className="picker status-filter"><SlidersHorizontal />
+              {{ all: "Filter", files: "Files", completed: "Indexed", working: "Indexing", failed: "Failed" }[filter]}
+              <select aria-label="Filter notes" value={filter} onChange={e => setFilter(e.target.value)}>
+                <option value="all">All notes</option><option value="files">Imported files</option>
+                <option value="completed">Indexed</option><option value="working">Indexing</option>
+                <option value="failed">Failed</option>
+              </select>
+            </label>
             <button className="btn-ghost" onClick={() => setOldest(!oldest)}>
               <ArrowDownWideNarrow />{oldest ? "Oldest first" : "Newest first"}
             </button>
@@ -181,18 +219,18 @@ export default function Notes() {
           {status === "ready" && visible.length === 0 && (
             <div className="empty">
               <img src="/boat.svg" alt="" />
-              <h2>{query ? "No matching notes" : active === "all" ? "A blank page" : "Nothing here yet"}</h2>
-              {query || active !== "all"
+              <h2>{query || filter !== "all" ? "No matching notes" : active === "all" ? "A blank page" : "Nothing here yet"}</h2>
+              {query || filter !== "all" || active !== "all"
                 ? <button className="link" onClick={() => select("all")}>Show all notes</button>
                 : <p>Write your first note above. It’ll be sorted into a category as you save.</p>}
             </div>
           )}
           {visible.map((note) => (
-            <NoteCard key={note.id} note={note} onUpdate={handleUpdate} onRetry={handleRetry} onDelete={handleDelete} />
+            <NoteCard key={note.id} note={note} onExplore={explore} onUpdate={handleUpdate} onRetry={handleRetry} onDelete={handleDelete} />
           ))}
         </section>
       </main>
-      <ChatView active={chat} notes={notes} onWrite={write} onClose={() => setChat(false)} />
+      <ChatView onExplore={explore} active={chat} notes={notes} onWrite={write} onClose={() => setChat(false)} />
     </div>
   );
 }

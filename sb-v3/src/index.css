@@ -82,3 +82,10 @@ button:disabled { cursor: default; opacity: .55; }
 :is(.icon-button, .action, .btn-ghost):hover:enabled { background: var(--tint); color: var(--ink); }
 .link { color: var(--accent); font-weight: 600; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes enter { from { opacity: 0; transform: translateY(5px); } }
+  .chat:not([hidden]), .inspector, .message, .import-modal[open], .details, .graph-frame {
+    animation: enter .2s ease-out;
+  }
+}
