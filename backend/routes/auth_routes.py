@@ -6,11 +6,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 try:
+    from .. import guests
     from ..models import User
     from ..schemas import UserCreate, UserLogin
     from ..auth import hash_password, verify_password, create_access_token
     from ..database import get_db
 except ImportError:
+    import guests
     from models import User
     from schemas import UserCreate, UserLogin
     from auth import hash_password, verify_password, create_access_token
@@ -35,15 +37,20 @@ def guest(request: Request, response: Response, db: Session = Depends(get_db)):
     if request.headers.get("content-type", "").split(";")[0] != "application/json":
         raise HTTPException(415, "Expected a JSON request")
     key = request.cookies.get(GUEST_COOKIE)
+    now = guests.now()
     user = None
     if key:
-        user = db.query(User).filter_by(email=guest_address(key), hashed_password="!").first()
+        user = db.query(User).filter(
+            User.email == guest_address(key), User.hashed_password == "!",
+            User.guest_seen > now - guests.LIFETIME).with_for_update().first()
     if user is None:
         # Never use an unrecognized browser-supplied key to create a notebook.
+        guests.reserve_total(db, "new guests", guests.DAILY_GUESTS)
         key = secrets.token_urlsafe(32)
         user = User(username="Guest", email=guest_address(key), hashed_password="!")
         db.add(user)
-        db.commit()
+    user.guest_seen = now
+    db.commit()
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(GUEST_COOKIE, key, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https", max_age=30 * 86400)

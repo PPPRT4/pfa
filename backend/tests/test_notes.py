@@ -279,3 +279,53 @@ def test_guest_cookie_resumes_only_its_own_notebook(client):
     second = {"Authorization": "Bearer " + other.json()["access_token"]}
     assert client.get("/notes", headers=second).json() == []
     assert client.delete(f"/notes/{data['id']}", headers=second).status_code == 404
+
+
+def open_guest(client):
+    result = client.post("/guest", json={}).json()
+    return {"Authorization": "Bearer " + result["access_token"]}
+
+
+def test_guest_allowance_keeps_idempotent_saves_and_free_deletes(client, monkeypatch):
+    from backend import guests
+    monkeypatch.setattr(guests, "MAX_WRITES", 2)
+    headers = open_guest(client)
+    payload = {"content": "first", "request_id": str(uuid4())}
+    saved = client.post("/add-note", json=payload, headers=headers).json()["data"]
+    assert client.post("/add-note", json=payload, headers=headers).status_code == 200
+    path = f"/notes/{saved['id']}"
+    assert client.put(path, json={"content": "second"}, headers=headers).status_code == 200
+    with client.db.begin() as db:
+        db.get(Note, saved["id"]).processing_status = "failed"
+    assert client.post(path + "/retry", headers=headers).status_code == 429
+    assert client.delete(path, headers=headers).status_code == 200
+    assert client.post("/add-note", json={"content": "third"}, headers=headers).status_code == 429
+
+
+def test_guest_daily_limits_and_shared_budget(client, monkeypatch):
+    from backend import guests
+    from datetime import timedelta
+    clock = guests.now()
+    monkeypatch.setattr(guests, "now", lambda: clock)
+    monkeypatch.setattr(guests, "MAX_QUESTIONS", 1)
+    monkeypatch.setattr(guests, "DAILY_JOBS", 2)
+    monkeypatch.setattr(guests, "DAILY_GUESTS", 2)
+    invoke = Mock(return_value=dict(answer="Unknown", status="insufficient", sources=[]))
+    monkeypatch.setattr(routes.graph_app, "invoke", invoke)
+    headers = open_guest(client)
+
+    def ask():
+        return client.post("/chat", json={"prompt": "Who?"}, headers=headers)
+
+    assert ask().status_code == 200
+    assert ask().status_code == 429
+    client.cookies.clear()
+    headers = open_guest(client)
+    assert ask().status_code == 200
+    assert client.post("/add-note", json={"content": "over"}, headers=headers).status_code == 429
+    client.cookies.clear()
+    assert client.post("/guest", json={}).status_code == 429
+    assert invoke.call_count == 2
+    clock = clock.replace(hour=0, minute=0, second=0) + timedelta(days=1)
+    assert ask().status_code == 200
+    assert client.post("/guest", json={}).status_code == 200

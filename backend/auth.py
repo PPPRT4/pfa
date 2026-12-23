@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 from jose import JWTError, jwt
 
 if __package__:
+    from . import guests
     from .database import get_db
     from .models import User
 else:
+    import guests
     from database import get_db
     from models import User
 
@@ -66,4 +68,14 @@ def current_user_id(
     user = db.get(User, user_id)
     if not user or user.email != claims["sub"]:
         raise unauthorized
-    return user.id
+    if user.hashed_password == "!":
+        # Serialize guest writes with quota checks and expiry. Release before AI calls.
+        now = guests.now()
+        guest = db.query(User).filter(
+            User.id == user_id, User.guest_seen > now - guests.LIFETIME
+        ).populate_existing().with_for_update().first()
+        if not guest:
+            raise unauthorized
+        guest.guest_seen = now
+        db.info["guest"] = guest
+    return user_id

@@ -9,11 +9,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 if __package__ == "backend.routes":
+    from ..guests import reserve_job
     from ..auth import current_user_id
     from ..database import get_db
     from ..models import Note
     from ..schemas import ChatResponse, PromptRequest, NoteCreate, NoteUpdate
 else:
+    from guests import reserve_job
     from auth import current_user_id
     from database import get_db
     from models import Note
@@ -60,6 +62,7 @@ def serialize_note(note):
 
 
 def save_note(db, note, content):
+    reserve_job(db, creating=note.id is None)
     note.revision = (note.revision or 0) + 1
     note.content = content
     note.title = content.splitlines()[0][:80]
@@ -94,7 +97,9 @@ def add_note(payload: NoteCreate, db: Session = Depends(get_db),
 @router.get("/notes")
 def list_notes(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
     notes = owned_notes(db, user_id).filter(Note.pending_sync.is_distinct_from("delete"))
-    return [serialize_note(n) for n in notes.order_by(Note.created_at.desc())]
+    result = [serialize_note(n) for n in notes.order_by(Note.created_at.desc(), Note.id.desc())]
+    db.commit()
+    return result
 
 
 def note_for_write(db, user_id, note_id):
@@ -126,6 +131,7 @@ def retry_note(note_id: int, db: Session = Depends(get_db), user_id: int = Depen
     note = note_for_write(db, user_id, note_id)
     if note.processing_status != "failed":
         raise HTTPException(409, "Only failed notes can be retried")
+    reserve_job(db)
     enqueue(note)
     db.commit()
     return serialize_note(note)
@@ -134,6 +140,7 @@ def retry_note(note_id: int, db: Session = Depends(get_db), user_id: int = Depen
 @router.post("/chat", response_model=ChatResponse)
 def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
                     user_id: int = Depends(current_user_id)):
+    reserve_job(db, question=True)
     db.commit()
     try:
         with tracing_context(enabled=False):

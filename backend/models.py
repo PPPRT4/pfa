@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Column, Integer, String, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy import Date, JSON, Column, Integer, String, DateTime, ForeignKey, UniqueConstraint, func
 
 try:
     from .database import Base
@@ -12,6 +12,18 @@ class User(Base):
     username = Column(String, index=True, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
+    guest_seen = Column(DateTime(timezone=True), index=True)
+    usage_day = Column(Date)
+    questions = Column(Integer, nullable=False, default=0)
+    writes = Column(Integer, nullable=False, default=0)
+
+
+class DemoUsage(Base):
+    __tablename__ = "demo_usage"
+
+    kind = Column(String, primary_key=True)
+    day = Column(Date, nullable=False)
+    count = Column(Integer, nullable=False)
 
 
 class Note(Base):
