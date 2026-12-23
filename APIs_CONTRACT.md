@@ -16,6 +16,8 @@ Le schéma à jour est disponible sur [FastAPI](http://localhost:8000/docs).
 | `GET /notes` | Aucun | Liste des notes du compte |
 | `PUT /notes/{id}` | `content` | Note mise à jour |
 | `DELETE /notes/{id}` | Aucun | `status` vaut `deleted` ou `pending` |
+| `POST /notes/{id}/retry` | Aucun | Relance une note en échec, sinon 409 |
+| `GET /graph` | Aucun | Nœuds et relations du compte avec leurs sources |
 | `POST /chat` | `prompt` | `answer` |
 
 Le contenu doit comporter de 1 à 800 caractères. Réutiliser le même UUID pour renvoyer un brouillon inchangé évite les doublons. Un contenu différent avec le même UUID renvoie 409.
@@ -28,12 +30,32 @@ Le contenu doit comporter de 1 à 800 caractères. Réutiliser le même UUID pou
   "topic": "Task",
   "createdAt": "2026-03-25T11:00:00+00:00",
   "apiStatus": "success",
+  "revision": 1,
+  "processingStatus": "completed",
   "aiResult": {
     "type": "Task",
     "summary": "Lecture prévue ce weekend",
-    "keywords": ["Atomic Habits"]
+    "keywords": ["Atomic Habits"],
+    "atoms": [{
+      "id": "42:1:0",
+      "type": "Task",
+      "text": "Lire Atomic Habits ce weekend",
+      "evidence": "Lire Atomic Habits ce weekend",
+      "entities": [{"name": "Atomic Habits", "key": "atomic habits", "type": "Other"}],
+      "relationships": []
+    }]
   }
 }
 ```
 
-Les types disponibles sont `Task`, `Bug`, `Idea`, `Reminder` et `Research`. Le statut `pending` indique que PostgreSQL a enregistré la modification et que la synchronisation des index reste à terminer. La liste des notes et le chat relancent la synchronisation. Le chat renvoie 503 si elle échoue encore.
+Les types disponibles sont `Task`, `Bug`, `Idea`, `Reminder` et `Research`. Le statut `pending` indique que PostgreSQL a enregistré la modification et que la synchronisation des index reste à terminer.
+
+Le champ `processingStatus` indique l’état du traitement en arrière-plan.
+Il passe de `pending` à `processing`, puis à `completed` ou à `failed` après les tentatives.
+Les notes antérieures à la migration restent en état `legacy` jusqu’à leur modification.
+La suppression masque immédiatement la note et renvoie `pending` pendant le nettoyage.
+
+Le chat et le graphe utilisent uniquement les révisions terminées du compte connecté.
+`GET /graph` renvoie `nodes` et `links`. Les nœuds de note donnent `id`, `noteId` et `revision`.
+Les entités donnent `id`, `label` et `type`. Chaque lien contient `source`, `kind`, `target` et
+une liste `sources` de références `{noteId, atomId}` vers les preuves dans `aiResult.atoms`.

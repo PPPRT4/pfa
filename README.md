@@ -20,7 +20,8 @@ The system enables users to store notes, query them semantically, and retrieve c
 4. Retrieval happens via:
    - ChromaDB (semantic similarity search)
    - Neo4j (graph relationships)
-5. Results are synthesized by the agent and returned to the user
+5. PostgreSQL supplies current, owner-verified source notes for the matched memories
+6. Wiro answers from these notes and their directed relationships
 
 ### 🏗️ Architecture
 ```
@@ -51,7 +52,7 @@ The system enables users to store notes, query them semantically, and retrieve c
 - Hybrid search (vector + graph)
 - Agentic reasoning using LangGraph
 - Persistent knowledge graph with Neo4j
-- Semantic embeddings via ChromaDB
+- Per-atom Voyage embeddings stored in ChromaDB
 - Evaluation and tracing with LangSmith
 - Full-stack implementation (FastAPI + React)
 
@@ -65,7 +66,8 @@ The system enables users to store notes, query them semantically, and retrieve c
 ### 1. Configure and start infrastructure services
 
 For a fresh installation, copy `.env.exemple` to `.env` in the repository root. Set
-`GROQ_API_KEY` and generate a private `SECRET_KEY` with
+`WIRO_API_KEY`, `WIRO_API_SECRET` (for signature projects), `WIRO_MODEL`,
+`VOYAGE_API_KEY` and `VOYAGE_MODEL`. Generate a private `SECRET_KEY` with
 `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Use the same values
 in `backend/.env` if that file already exists. Changing the signing key expires existing logins.
 
@@ -129,8 +131,8 @@ http://localhost:3000
 - NEO4J_TRANSPORT
 - NEO4J_MCP_SERVER_HOST
 - NEO4J_MCP_SERVER_PORT
-- GEMINI_API_KEY
-- GROQ_API_KEY
+- WIRO_API_KEY, WIRO_API_SECRET, WIRO_MODEL
+- VOYAGE_API_KEY, VOYAGE_MODEL
 - LANGCHAIN_TRACING_V2
 - LANGSMITH_ENDPOINT
 - LANGSMITH_API_KEY
@@ -159,18 +161,41 @@ curl -X POST http://localhost:8000/add-note \
   -d '{"content":"Read Atomic Habits this weekend","request_id":"0d127487-2944-46b2-8c06-9dcb84b18ea6"}'
 ```
 
-### Synchronization
+### Processing and retrieval
 
-PostgreSQL records edits and pending index work together. The API then updates
-ChromaDB and Neo4j. If an index is unavailable, the saved note has `apiStatus`
-set to `pending`. Deleted notes disappear from the list immediately. Their rows
-are removed once both indexes are cleared. Listing notes or requesting chat
-retries pending work for that account. Chat returns HTTP 503 if the indexes
-still need repair. No background worker is required.
+PostgreSQL saves the original note immediately. The FastAPI worker calls Wiro for a
+structured extraction, validates each atom against its source and batches the atom
+texts into a Voyage embedding request. Chroma stores one vector per atom. Neo4j
+stores Note → Atom → Entity paths and relationships with source IDs. Select a
+relationship in the Knowledge view to read its evidence.
+
+The original note and relevant chat context go to Wiro. Atom texts and search
+queries go to Voyage. Both services can incur charges. Use the root `.env` for
+the model settings. The Wiro model must support structured JSON and the Voyage
+model must support 1,024 dimensions. Changing embedding spaces requires reindexing.
+
+A note is searchable only when both indexes match its current revision. The worker
+retries transient failures after 5, 10 and 20 seconds. Expired processing claims
+are picked up after five minutes. Click **Retry indexing** on a failed note to
+resume. Deletion hides a note immediately and retries cleanup until both indexes
+are clear. Legacy notes are preserved without uploading them during migration.
+Saving an edit starts a new revision.
+
+Chat retrieves up to five matching atoms and five additional memories sharing
+entities. It verifies the sources in PostgreSQL before using them. Other notes
+remain available while indexing is in progress.
 
 Use `GET /notes`, `PUT /notes/{id}` with a `content` field, `DELETE /notes/{id}`,
-and `POST /chat` with a `prompt` field. The running server exposes the schema at
-`http://localhost:8000/docs`.
+`POST /notes/{id}/retry`, `GET /graph` and `POST /chat` with a `prompt` field.
+The running server exposes the schema at `http://localhost:8000/docs`.
+
+### Local development reset
+
+Stop the local API, then run `python -m backend.scripts.reset_local_notes` from
+the repository root to preview the affected stores. Adding `--apply` permanently
+removes **all accounts' notes**, unassigned notes and the app's note indexes on
+the local development stack. User accounts remain intact. This is a separate
+manual maintenance command. Startup and migrations never run it.
 
 ### Tests
 
@@ -183,11 +208,21 @@ cd sb-v3
 npm test -- --watchAll=false --runInBand
 ```
 
+For a database integration test, have Docker images `postgres:15` and
+`neo4j:5.26-community` available locally and run
+`python -m backend.scripts.check_ingestion`. The test uses temporary containers,
+in-memory Chroma and synthetic provider responses.
+
 ### Evaluation
-Run LangSmith evaluation pipeline:
+
+Set `EVAL_USER_ID` to a dedicated test account with synthetic notes before sending
+evaluations to LangSmith. To populate that account, set `PFA_TOKEN` to its login
+token and run `python -m ai.seed` against the local API. This uses real providers.
+The legacy standalone seed scripts use an older schema.
+
 
 ```bash
-python Langgraph_agent/run_eval.py
+python -m Langgraph_agent.run_eval
 ```
 
 ## Project Structure 🗂️

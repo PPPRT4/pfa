@@ -20,10 +20,11 @@ if PROJECT_DIR not in sys.path:
     sys.path.append(PROJECT_DIR)
 
 load_dotenv(os.path.join(PROJECT_DIR, ".env"))
+load_dotenv(os.path.join(PROJECT_DIR, "..", ".env"))
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not set. Configure it in backend/.env")
+    raise RuntimeError("DATABASE_URL is not set. Configure it in the root .env")
 
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 

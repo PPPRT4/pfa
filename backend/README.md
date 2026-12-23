@@ -12,7 +12,7 @@ This backend uses FastAPI + PostgreSQL.
 For a fresh installation, from this folder create your local env file.
 
 ```bash
-cp -n ../.env.exemple .env
+cp -n ../.env.exemple ../.env
 ```
 
 ## 2) Start PostgreSQL
