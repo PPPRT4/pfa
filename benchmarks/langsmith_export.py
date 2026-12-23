@@ -11,6 +11,7 @@ from langsmith.run_trees import RunTree
 from langsmith.schemas import ExampleCreate
 
 from .review import check_configuration, configuration
+from .report import RATES
 from .graph_cases import CASES
 from .stack import OUT, QUESTIONS, RUN_VERSION
 
@@ -55,6 +56,23 @@ def dataset(client):
     return ds, examples
 
 
+def provider_usage(event):
+    """LangSmith usage for one call. Never fold judge charges into chat latency or cost."""
+    total = event.get("total_tokens")
+    if total is None:
+        return {}
+    usage = {"total_tokens": total}
+    if event["stage"] != "completions":
+        usage.update(input_tokens=total, output_tokens=0)
+    elif "prompt_tokens" in event and "completion_tokens" in event:
+        usage.update(input_tokens=event["prompt_tokens"], output_tokens=event["completion_tokens"])
+    if event.get("cost") is not None:
+        usage["total_cost"] = float(event["cost"])
+    elif event["model"] in RATES:
+        usage["total_cost"] = total * RATES[event["model"]] / 1e6
+    return usage
+
+
 def trace(client, project, item, row):
     if row["scores"]["isolation_violation"] or "verdict" not in row:
         raise ValueError("Only completed, isolated answers can be exported")
@@ -66,6 +84,8 @@ def trace(client, project, item, row):
                    extra={"metadata": dict(item.metadata, http=row["http"])})
     parents = {"vector": "retrieve", "entities": "retrieve", "graph": "retrieve",
                "sql": "retrieve", "embed": "vector"}
+    calls = {e["stage"]: e for e in row.get("usage", []) if e.get("http") == 200}
+    stages = {"embed": "embeddings", "rerank": "rerank", "select": "completions"}
     nodes = {}
     for i, span in enumerate(sorted(row["spans"], key=lambda s: s["offset"])):
         name = span["name"]
@@ -73,7 +93,15 @@ def trace(client, project, item, row):
         t = start + timedelta(seconds=span["offset"])
         key = {"retrieve": "candidates", "rerank": "ranked"}.get(name, name)
         outputs = {"note_ids": row[key]} if key in ("candidates", "ranked", "vector", "graph") else {}
-        nodes[name] = parent.create_child(name, run_id=uuid.uuid5(root.id, str(i)),
+        event = calls.get(stages.get(name))
+        metadata = {}
+        if event:
+            outputs["usage_metadata"] = provider_usage(event)
+            metadata = dict(ls_model_name=event["model"], stage=event["stage"],
+                            ls_provider="wiro" if name == "select" else "voyageai",
+                            cost_estimated="cost" not in event and event["model"] in RATES)
+        nodes[name] = parent.create_child(name, run_type="llm" if event else "chain",
+                                          extra={"metadata": metadata}, run_id=uuid.uuid5(root.id, str(i)),
                                           inputs={}, outputs=outputs, start_time=t,
                                           end_time=t+timedelta(seconds=span["seconds"]))
     return root

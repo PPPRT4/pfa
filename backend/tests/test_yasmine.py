@@ -187,3 +187,13 @@ def test_graph_credit_requires_missing_group_and_surviving_note():
     assert scores["graph_only_recall"] == 2/3
     assert scores["graph_only_ranked_recall"] == 1/3
     assert retrieval_scores(q, dict(row, vector=["a","c","d"]))["graph_helped"] == 0
+
+
+def test_langsmith_usage_separates_reported_and_estimated_cost():
+    from benchmarks.langsmith_export import provider_usage
+    event = dict(stage="completions", model="example", prompt_tokens=10, completion_tokens=4,
+                 total_tokens=14, cost="0.001")
+    assert provider_usage(event) == dict(input_tokens=10, output_tokens=4, total_tokens=14, total_cost=.001)
+    assert provider_usage(dict(stage="embeddings", model="voyage-4", total_tokens=1000)) == dict(
+        input_tokens=1000, output_tokens=0, total_tokens=1000, total_cost=.00006)
+    assert provider_usage(dict(stage="rerank", model="other", total_tokens=20)).get("total_cost") is None
