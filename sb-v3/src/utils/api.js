@@ -54,3 +54,5 @@ export async function askNotes(prompt) {
   const data = await request("/chat", "POST", { prompt });
   return data.answer || "No answer received.";
 }
+
+export const retryNote = (id) => request(`/notes/${id}/retry`, "POST");

@@ -6,7 +6,7 @@ import AddNote from "../components/AddNote";
 import NoteCard from "../components/NoteCard";
 import ChatView from "../components/ChatView";
 import { TYPE_META } from "../utils/classifier";
-import { getNotes, postNote, updateNote, deleteNote } from "../utils/api";
+import { getNotes, postNote, updateNote, deleteNote, retryNote } from "../utils/api";
 import "./Notes.css";
 
 const NoteGraph = React.lazy(() => import("../components/NoteGraph"));
@@ -14,7 +14,6 @@ const NoteGraph = React.lazy(() => import("../components/NoteGraph"));
 export default function Notes() {
   const [notes, setNotes] = useState([]);
   const [status, setStatus] = useState("loading");
-  const [deletePending, setDeletePending] = useState(false);
   const [active, setActive] = useState("all");
   const [search, setSearch] = useState("");
   const [oldest, setOldest] = useState(false);
@@ -34,6 +33,30 @@ export default function Notes() {
     }).catch(() => { if (!cancelled) setStatus("error"); });
     return () => { cancelled = true; };
   }, [status]);
+
+  useEffect(() => {
+    const working = notes.filter(n => ["pending", "processing"].includes(n.processingStatus));
+    if (!working.length) return;
+    let cancelled = false;
+    let timer;
+    async function refresh() {
+      try {
+        const saved = await getNotes();
+        if (cancelled) return;
+        const byId = new Map(saved.map(n => [n.id, n]));
+        setNotes(current => current.flatMap(note => {
+          if (!working.includes(note)) return [note];
+          const latest = byId.get(note.id);
+          if (!latest) return [];
+          return [latest.revision >= note.revision ? latest : note];
+        }));
+      } catch {
+        if (!cancelled) timer = setTimeout(refresh, 5000);
+      }
+    }
+    timer = setTimeout(refresh, 2500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [notes]);
 
   const select = useCallback((id) => {
     menu.current.close();
@@ -77,9 +100,13 @@ export default function Notes() {
     setNotes((prev) => prev.map((n) => n.id === id ? updated : n));
   }
 
+  async function handleRetry(id) {
+    const saved = await retryNote(id);
+    setNotes(prev => prev.map(n => n.id === id && n.revision === saved.revision ? saved : n));
+  }
+
   async function handleDelete(id) {
-    const result = await deleteNote(id);
-    if (result.status === "pending") setDeletePending(true);
+    await deleteNote(id);
     setNotes((prev) => prev.filter((n) => n.id !== id));
   }
 
@@ -123,7 +150,6 @@ export default function Notes() {
         {status === "error" && <p role="alert">Couldn’t load your notes.{" "}
           <button className="link" onClick={() => setStatus("loading")}>Try again</button>
         </p>}
-        {deletePending && <p role="status">Note hidden. Search index cleanup will retry on refresh or chat.</p>}
         {graph && status !== "error" && (
           <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
             {status === "loading" ? <p role="status">Opening your notebook…</p> : (
@@ -157,7 +183,7 @@ export default function Notes() {
             </div>
           )}
           {visible.map((note) => (
-            <NoteCard key={note.id} note={note} onUpdate={handleUpdate} onDelete={handleDelete} />
+            <NoteCard key={note.id} note={note} onUpdate={handleUpdate} onRetry={handleRetry} onDelete={handleDelete} />
           ))}
         </section>
         <ChatView active={chat} notes={notes} onWrite={write} />
