@@ -178,3 +178,12 @@ def test_langsmith_graph_examples_are_a_separate_split():
     graph = [example(q) for q in EXAMPLES if q["split"] == "graph"]
     assert len(graph) == 6
     assert all(item.split == "graph" and set(item.inputs) == {"question"} for item in graph)
+
+
+def test_graph_credit_requires_missing_group_and_surviving_note():
+    q = dict(required_source_groups=[["a", "b"], ["c"], ["d"]])
+    row = dict(vector=["b"], graph=["a", "b", "c", "d"], candidates=["a","b","c","d"], ranked=["b","c"])
+    scores = retrieval_scores(q, row)
+    assert scores["graph_only_recall"] == 2/3
+    assert scores["graph_only_ranked_recall"] == 1/3
+    assert retrieval_scores(q, dict(row, vector=["a","c","d"]))["graph_helped"] == 0
