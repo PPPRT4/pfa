@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,8 +10,10 @@ except ImportError:
     from routes import auth_routes, notes_routes
 
 if __package__:
+    from .limits import RateLimit
     from .ingestion import start_worker
 else:
+    from limits import RateLimit
     from ingestion import start_worker
 
 
@@ -28,6 +31,8 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+if os.getenv("PUBLIC_DEMO") == "true":
+    app.middleware("http")(RateLimit())
 
 app.add_middleware(
     CORSMiddleware,

@@ -25,7 +25,7 @@ class NoteCreate(NoteUpdate):
 
 
 class PromptRequest(BaseModel):
-    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
 class NoteSource(BaseModel):
