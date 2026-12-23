@@ -74,3 +74,15 @@ def test_no_model_written_claims_or_extra_fields():
     with pytest.raises(ValueError):
         agent.Selection.model_validate({"status": "supported", "kind": "recall", "matches": [],
                                         "answer": "Get a gift card."})
+
+
+@pytest.mark.parametrize("text", ["Mom dislikes roses.", "Mom doesn’t want roses.",
+                                  "Mom might like roses.", "Mom is allergic to roses."])
+def test_negative_or_uncertain_statement_cannot_be_promoted_to_gift(monkeypatch, text):
+    select(monkeypatch, gift="roses")
+    assert answer(QUESTION, [dict(NOTES[0], content=text)]) == agent.NO_EVIDENCE
+
+
+def test_question_suggestion_never_counts_as_a_statement(monkeypatch):
+    select(monkeypatch, gift="Kindle")
+    assert answer("Mom likes gardening. Should I buy a Kindle?", []) == agent.NO_EVIDENCE

@@ -60,7 +60,7 @@ def evidence_for(question, notes):
         parts = re.split(r"(?<=[.!?。！？؟])\s+|\n+", note["content"].strip())
         if note["id"] is None:
             parts = [part for line in parts for part in re.split(
-                r"[,;:]\s+(?=(?:what|which|who|when|where|how|can|could|should|would|suggest|recommend)\b)",
+                r"(?:[,;:]|\s+so)\s+(?=(?:what|which|who|when|where|how|can|could|should|would|suggest|recommend)\b)",
                 line, flags=re.I)]
             if len(parts) == 1:
                 continue
@@ -94,6 +94,14 @@ def select_evidence(state):
     return {"evidence": evidence, "selection": selection}
 
 
+def supported_item(gift, text):
+    # A copied item alone is insufficient when its sentence rules it out.
+    if re.search(r"\b(?:no|not|never|avoid|hate[sd]?|dislike[sd]?|maybe|might|unsure|allergic)\b|n['’]t\b",
+                 text, re.I):
+        return False
+    return bool(re.search(r"(?<!\w)" + re.escape(gift) + r"(?!\w)", text))
+
+
 def validate(state):
     selection = state.get("selection")
     if not selection or selection.status == "insufficient" or not selection.matches:
@@ -108,7 +116,7 @@ def validate(state):
         gift = match.gift_item.strip()
         if gift:
             if (selection.kind != "gift" or selection.status != "supported" or
-                    not re.search(r"(?<!\w)" + re.escape(gift) + r"(?!\w)", text)):
+                    not supported_item(gift, text)):
                 return insufficient()
         if source in sources:
             continue
