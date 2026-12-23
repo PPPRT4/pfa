@@ -38,7 +38,6 @@ export default function Demo() {
         <Brand />
         <a className="icon-button" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /></a>
         <ThemeButton />
-        <Link className="bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
         <a className="source-link" href="https://github.com/PPPRT4/pfa/tree/main-dev"
           target="_blank" rel="noopener noreferrer" aria-label="View Second Brain on GitHub (opens in a new tab)">
           <Github aria-hidden="true" /> GitHub
@@ -50,6 +49,7 @@ export default function Demo() {
           <p>Second Brain connects your notes and answers questions using what you’ve written.</p>
           <div className="launch">
             <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
+            <Link className="btn-ghost bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
             <small>No sign-in needed</small>
           </div>
           <nav aria-label="Video chapters">
