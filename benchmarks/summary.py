@@ -7,6 +7,7 @@ import math
 from statistics import mean, median
 
 from .evaluators.ingestion import GOLD
+from .graph_cases import CASES
 from .report import RATES
 from .review import human_scores, review_path
 from .stack import CACHE, NOTES, OUT, QUESTIONS, write
@@ -64,6 +65,8 @@ def ingestion_metrics(notes):
 
 
 def agreement(split, rows):
+    if split == "graph":
+        return {"status": "diagnostic only"}
     if not review_path(split).exists():
         return {"status": "pending"}
     try:
@@ -157,7 +160,7 @@ def render(report):
 
 
 def report(split):
-    questions = [q for q in QUESTIONS if q["split"] == split]
+    questions = [q for q in QUESTIONS + CASES if q["split"] == split]
     rows = load(split, questions)
     results = summarize(split, questions, rows, load("ingestion", NOTES), load("extraction", GOLD))
     write(OUT/f"{split}-report.json", results)
@@ -175,5 +178,5 @@ def report(split):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("calibration", "test"))
+    parser.add_argument("split", choices=("calibration", "graph", "test"))
     report(parser.parse_args().split)

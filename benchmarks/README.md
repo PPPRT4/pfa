@@ -150,3 +150,18 @@ calibration and extraction steps again with the configured judge before freezing
 The false abstention rate counts insufficient responses among supported and
 partial targets. A verbatim server refusal carries no fabricated facts, even
 when it misses available evidence.
+
+### Graph recovery diagnostic
+
+Run `python -m benchmarks.evaluate --live --split graph` and then
+`python -m benchmarks.summary graph` separately. Six extra questions each need
+two notes linked by a person. The benchmark removes every vector hit from the
+second note before graph expansion. The graph keeps the full notebook. No target
+ID or reference answer goes into chat. Production retrieval is unchanged.
+
+`graph_recovered` requires the target in Neo4j hits and absent from vector hits.
+`graph_pass` also requires it to survive reranking, both notes to have valid
+citations, a supported answer, full correctness, grounding and completeness,
+and no critical or unsupported claims. This measures recovery under a controlled
+vector omission. It does not estimate natural graph contribution. Results stay
+separate from the 100 ordinary questions and their LangSmith dataset.

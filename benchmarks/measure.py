@@ -38,6 +38,10 @@ def measure(client, account, mapping, question):
             finally:
                 row["spans"].append(dict(name=name, offset=round(start-origin, 6),
                                          seconds=round(time.perf_counter()-start, 6)))
+            if name == "vector" and question.get("graph_target"):
+                # Drop all atoms of the withheld note before SQL hydration and graph expansion.
+                result = {a: d for a, d in result.items()
+                          if note_key(int(a.split(":")[0])) != question["graph_target"]}
             if name in ("vector", "graph"):
                 row[name] = list(dict.fromkeys(note_key(int(a.split(":")[0])) for a in result))
             if name in ("retrieve", "rerank"):

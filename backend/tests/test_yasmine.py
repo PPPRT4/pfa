@@ -153,3 +153,20 @@ def test_missed_refusal_is_not_a_hallucination():
         assert scored["unsupported_answer"] == scored["critical_failure"] == 0
         assert scored["correctness"] == int(status == "insufficient")
     assert calibrate(v, q, dict(insufficient(), answer="Unknown. She lives in London.")) is v
+
+
+def test_graph_cases_require_graph_recovery_and_complete_citations():
+    from benchmarks.graph_cases import CASES, graph_scores
+    originals = {n["id"]: n["content"] for n in NOTES}
+    assert len({q["id"] for q in CASES}) == 6
+    for q in CASES:
+        (anchor,), (target,) = q["required_source_groups"]
+        assert anchor != target == q["graph_target"]
+        assert all(q["required_facts"][0] in originals[k] for k in (anchor, target))
+        row = dict(graph=[target], ranked=[anchor, target], vector=[anchor], status="supported")
+        scores = dict(citation_validity=1, citation_coverage=1, correctness=1, groundedness=1,
+                      completeness=1, critical_failure=0, unsupported_answer=0)
+        assert graph_scores(target, row, scores)["graph_pass"]
+        for change in (dict(graph=[]), dict(vector=[target]), dict(ranked=[anchor])):
+            assert not graph_scores(target, row | change, scores)["graph_pass"]
+        assert not graph_scores(target, row, dict(scores, citation_coverage=.5))["graph_pass"]

@@ -4,6 +4,7 @@ import json
 
 from .evaluators.ingestion import GOLD, judge_extraction
 from .evaluators.judge import ANSWER, Answer, answer_scores, calibrate, judge, judge_model
+from .graph_cases import CASES, graph_scores
 from .measure import judge_input, measure
 from .restore import checkpoint, restore_isolated
 from .stack import NOTES, OUT, QUESTIONS, isolated, write
@@ -41,7 +42,7 @@ def evaluate(split, limit, retry):
     check_configuration(split)
     if split == "extraction":
         return extraction(limit)
-    questions = [q for q in QUESTIONS if q["split"] == split][:limit]
+    questions = [q for q in QUESTIONS + CASES if q["split"] == split][:limit]
     with isolated() as (client, accounts):
         mapping = restore_isolated(accounts)
         for q in questions:
@@ -61,7 +62,10 @@ def evaluate(split, limit, retry):
             def grade(events):
                 verdict = judge(judge_input(q, row), ANSWER, Answer, events)
                 verdict = calibrate(verdict, q, row)
-                return dict(verdict=verdict.model_dump(), scores=answer_scores(verdict, row["ranked"]))
+                scores = answer_scores(verdict, row["ranked"])
+                if split == "graph":
+                    scores.update(graph_scores(q["graph_target"], row, row["scores"] | scores))
+                return dict(verdict=verdict.model_dump(), scores=scores)
 
             score(path, row, grade)
 
@@ -69,7 +73,7 @@ def evaluate(split, limit, retry):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", required=True)
-    parser.add_argument("--split", choices=("extraction", "calibration", "test"), required=True)
+    parser.add_argument("--split", choices=("extraction", "calibration", "graph", "test"), required=True)
     parser.add_argument("--limit", type=int, choices=range(1, 101), metavar="N")
     parser.add_argument("--retry-failed", action="store_true")
     args = parser.parse_args()
