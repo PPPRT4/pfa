@@ -54,3 +54,16 @@ def test_vector_search_caps_results_and_skips_empty_index(monkeypatch):
     collection.query.return_value = {"ids": [[]], "distances": [[]]}
     notes_ai.search_atoms(1, ["mom"], limit=50)
     assert collection.query.call_args.kwargs["n_results"] == 50
+
+
+def test_direct_entity_matching_preserves_types_and_word_boundaries(monkeypatch):
+    from unittest.mock import MagicMock
+    from ai import neo4j
+    driver = MagicMock()
+    monkeypatch.setattr(neo4j, "get_driver", lambda: driver)
+    run = driver.session.return_value.__enter__.return_value.run
+    rows = [{"key": "mom", "type": "Person"}, {"key": "new york", "type": "Place"},
+            {"key": "art", "type": "Concept"}, {"key": "c++", "type": "Technology"}]
+    run.return_value.data.return_value = rows
+    assert neo4j.match_entities(7, "MOM’s chart, New   York and C++?") == [rows[0], rows[1], rows[3]]
+    assert run.call_args.kwargs["uid"] == 7

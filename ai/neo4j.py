@@ -1,4 +1,5 @@
 import os
+import re
 from functools import lru_cache
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
@@ -6,7 +7,6 @@ from .memory import RELATIONS, normalize
 
 
 load_dotenv()
-
 
 
 def normalize_uri(uri: str | None):
@@ -90,6 +90,19 @@ def replace_note(user_id, note_id, payload, revision=1):
     ensure_schema()
     with get_driver().session() as session:
         session.execute_write(_replace_note, user_id, note_id, payload, revision)
+
+
+def match_entities(user_id, question):
+    """Use exact normalized names with word boundaries, retaining entity types."""
+    query = normalize(question)
+    with get_driver().session() as session:
+        matches = session.run("""
+            MATCH (e:Entity {user_id:$uid})
+            WHERE $query CONTAINS e.key AND e.key <> ''
+            RETURN e.key AS key, e.type AS type
+        """, uid=user_id, query=query).data()
+        return [row for row in matches
+                if re.search(r"(?<!\w)" + re.escape(row["key"]) + r"(?!\w)", query)]
 
 
 def expand(user_id, atom_ids, limit=5):
