@@ -13,6 +13,10 @@ test("the public demo plays locally, seeks by chapter and allows replay", () => 
   expect(container.querySelector('a[href="/notes"]').textContent).toContain("Open Second Brain");
   expect(container.textContent).not.toMatch(/notebook/i);
   expect(container.querySelector("a[download]").href).toBe(video.src);
+  const source = container.querySelector("header .source-link");
+  expect(source.href).toBe("https://github.com/PPPRT4/pfa/tree/main-dev");
+  expect(source.target).toBe("_blank");
+  expect(source.rel).toContain("noopener");
   expect(video.controls).toBe(false);
   act(() => container.querySelector(".cover").click());
   expect(video.controls).toBe(true);

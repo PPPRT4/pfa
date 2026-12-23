@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownToLine, ArrowRight, CirclePlay, Play } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, CirclePlay, Github, Play } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
 import notebook from "../art/notebook.webp";
 import "./Demo.css";
@@ -38,6 +38,10 @@ export default function Demo() {
         <Brand />
         <a className="icon-button" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /></a>
         <ThemeButton />
+        <a className="source-link" href="https://github.com/PPPRT4/pfa/tree/main-dev"
+          target="_blank" rel="noopener noreferrer" aria-label="View Second Brain on GitHub (opens in a new tab)">
+          <Github aria-hidden="true" /> GitHub
+        </a>
       </header>
       <main>
         <section>

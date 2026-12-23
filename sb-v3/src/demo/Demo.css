@@ -16,6 +16,17 @@
 }
 .showcase header .brand { margin-right: auto; }
 .showcase header a { text-decoration: none; }
+.showcase .source-link {
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 40px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.showcase .source-link:hover { background: var(--tint); }
 .launch {
   display: flex;
   align-items: center;
@@ -150,4 +161,5 @@
   .showcase .brand { font-size: 18px; }
   .showcase header { gap: 2px; }
   .showcase .brand img { width: 21px; }
+  .showcase .source-link { padding: 0 7px; gap: 4px; font-size: 13px; }
 }
