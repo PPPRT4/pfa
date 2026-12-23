@@ -12,7 +12,9 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "dataset"
-OUT = ROOT / "results" / "yasmine-v1"
+CACHE = ROOT / "results" / "yasmine-v1" / "ingestion"
+RUN_VERSION = "v2"
+OUT = ROOT / "results" / f"yasmine-{RUN_VERSION}"
 OUT.mkdir(parents=True, exist_ok=True)
 NOTES = json.loads((DATA / "notes.json").read_text())
 QUESTIONS = json.loads((DATA / "questions.json").read_text())

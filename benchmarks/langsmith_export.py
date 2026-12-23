@@ -11,7 +11,7 @@ from langsmith.run_trees import RunTree
 from langsmith.schemas import ExampleCreate
 
 from .review import check_configuration, configuration
-from .stack import OUT, QUESTIONS
+from .stack import OUT, QUESTIONS, RUN_VERSION
 
 DATASET = "second-brain-yasmine-v1"
 
@@ -82,7 +82,7 @@ def export(client, split):
     rows = [json.loads((OUT/split/(q["id"]+".json")).read_text())
             for q in QUESTIONS if q["split"] == split]
     ds, examples = dataset(client)
-    name = f"second-brain-benchmark-{split}-v1"
+    name = f"second-brain-benchmark-{split}-{RUN_VERSION}"
     config = configuration()
     if client.has_project(name):
         project = client.read_project(project_name=name)

@@ -5,9 +5,8 @@ import json
 import time
 import uuid
 
-from .stack import CANARY, NOTES, OUT, authenticated_post, isolated, usage, write
+from .stack import CACHE, CANARY, NOTES, authenticated_post, isolated, usage, write
 
-CACHE = OUT / "ingestion"
 ALL = NOTES + [dict(id="control", content=CANARY, date="2025-01-01")]
 
 

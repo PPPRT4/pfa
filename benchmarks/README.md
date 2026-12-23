@@ -137,6 +137,16 @@ python -m benchmarks.langsmith_export --upload test
 
 Export each split after scoring it. The versioned dataset is
 `second-brain-yasmine-v1`. Experiments are named
-`second-brain-benchmark-<split>-v1`. Export uses measured timestamps and
+`second-brain-benchmark-<split>-v2`. Export uses measured timestamps and
 explicit fields. Automatic tracing stays disabled in the benchmark process.
 No local account credentials, vectors or original user data are uploaded.
+
+### Calibration v2
+
+The updated selector and judge write new scores, review sheets and freeze records
+under `benchmarks/results/yasmine-v2/`. The original v1 answers stay untouched.
+Both runs use the same v1 ingestion checkpoints and question dataset. Run the
+calibration and extraction steps again with the configured judge before freezing.
+The false abstention rate counts insufficient responses among supported and
+partial targets. A verbatim server refusal carries no fabricated facts, even
+when it misses available evidence.

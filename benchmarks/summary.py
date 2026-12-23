@@ -9,7 +9,7 @@ from statistics import mean, median
 from .evaluators.ingestion import GOLD
 from .report import RATES
 from .review import human_scores, review_path
-from .stack import NOTES, OUT, QUESTIONS, write
+from .stack import CACHE, NOTES, OUT, QUESTIONS, write
 
 MINIMUM = dict(ingestion_success=.99, recall_at_10=.90, complete_evidence=.80,
                correctness=.85, groundedness=.95, citation_validity=1, correct_abstention=.95)
@@ -88,8 +88,9 @@ def agreement(split, rows):
 
 
 def load(folder, items):
+    directory = CACHE if folder == "ingestion" else OUT / folder
     return [json.loads(path.read_text()) for item in items
-            if (path := OUT/folder/(item["id"]+".json")).exists()]
+            if (path := directory/(item["id"]+".json")).exists()]
 
 
 def summarize(split, questions, rows, notes, extractions):

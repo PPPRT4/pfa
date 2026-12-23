@@ -9,7 +9,7 @@ from ai import providers
 from .evaluators.ingestion import GOLD
 from .evaluators.judge import judge_model
 from .measure import ORIGINALS
-from .stack import DATA, OUT, QUESTIONS, ROOT, write
+from .stack import CACHE, DATA, OUT, QUESTIONS, ROOT, write
 
 CALIBRATION = [q for q in QUESTIONS if q["split"] == "calibration"]
 AUDIT = random.Random(2025).sample([q for q in QUESTIONS if q["split"] == "test"], 10)
@@ -47,7 +47,7 @@ def review_row(split, item):
         original = ORIGINALS[key]
         expected = "\n".join(f"{k.title()} — {', '.join(v) if isinstance(v, list) else v}"
                              for k, v in item.items() if v and k != "id")
-        result = json.loads((OUT/"ingestion"/f"{key}.json").read_text())["analysis"]
+        result = json.loads((CACHE/f"{key}.json").read_text())["analysis"]
         blocks = []
         for atom in result["atoms"]:
             entities = ", ".join(e["name"] for e in atom["entities"])
