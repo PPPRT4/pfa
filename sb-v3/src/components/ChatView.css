@@ -1,0 +1,36 @@
+.chat .chat-start { margin: 6vh auto 0; }
+.chat .chat-start h2 { font-size: 29px; color: var(--pine); }
+.chat .chat-start button { padding: 15px 4px; color: var(--ink); }
+.chat-start button svg, .locate svg { color: var(--accent); }
+.chat-history { overflow-y: auto; }
+.chat-history > p { font-size: 14px; margin: 14px 0; color: var(--muted); }
+.chat-history > div { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.chat-history > div > button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; padding: 12px 4px; }
+.chat-history button:is(:hover, [aria-current="true"]) { color: var(--accent); }
+.chat-history > div small { display: block; text-align: left; margin-top: 4px; }
+.chat .message[data-user=true] { border-left: 2px solid var(--edge); padding-left: 12px; }
+.chat .message[data-user=false] { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.chat .citation { display: block; }
+.chat .citation summary { display: flex; align-items: center; text-align: left; background: var(--paper); }
+.message .locate { display: flex; align-items: center; gap: 6px; padding: 12px 0 0; font-size: 13px; }
+.answer-trace { padding-top: 13px; font-size: 13px; }
+.answer-trace summary { cursor: pointer; color: var(--pine); font-weight: 600; }
+.answer-trace > summary { display: flex; align-items: center; gap: 6px; }
+.answer-trace > summary::after { content: "+"; font-size: 18px; }
+.answer-trace[open] > summary::after { content: "−"; }
+.answer-trace time { margin-left: auto; white-space: nowrap; color: var(--muted); font-weight: 400; }
+.answer-trace ol { padding: 0; color: var(--muted); }
+.answer-trace li { display: flex; gap: 6px; align-items: center; margin: 8px 0; }
+.answer-trace svg { width: 15px; color: var(--accent); }
+.answer-trace h4 { margin: 14px 0 8px; font-size: 13px; }
+.answer-trace .hit { padding: 10px 0; border-top: 1px solid var(--line); }
+.hit summary span { color: var(--muted); font-weight: 450; margin-left: 6px; }
+.hit > div { padding: 10px; margin: 8px 0; background: var(--paper); }
+.hit > div small { display: block; text-align: left; font-size: 12px; }
+.hit strong { color: var(--muted); }
+.chat .progress { display: flex; align-items: center; gap: 10px; }
+.progress::before { content: ""; height: 10px; width: 10px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .progress::before { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, RotateCcw, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, History, Plus, Trash2, X } from "lucide-react";
+import AnswerTrace, { stages } from "./AnswerTrace";
+import useConversations from "./useConversations";
+import "./ChatView.css";
 import { askNotes } from "../utils/api";
+
+const empty = [];
 
 function Citation({ source, notes, number }) {
   const fromNote = source.type === "note";
@@ -26,8 +31,12 @@ function Citation({ source, notes, number }) {
   );
 }
 
-export default function ChatView({ active, notes, onWrite, onClose }) {
-  const [messages, setMessages] = useState([]);
+export default function ChatView({ active, notes, onWrite, onClose, onExplore }) {
+  const { current, threads, append, remove, choose, storageError } = useConversations();
+  const [history, setHistory] = useState(false);
+  const [stage, setStage] = useState("");
+  const [pending, setPending] = useState("");
+  const messages = current?.messages || empty;
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -36,25 +45,26 @@ export default function ChatView({ active, notes, onWrite, onClose }) {
 
   useEffect(() => {
     if (active) stream.current.scrollTop = stream.current.scrollHeight;
-  }, [active, messages, loading]);
+  }, [active, messages, loading, history]);
 
   async function submit(event) {
     event.preventDefault();
     const text = question.trim();
     if (!text || loading) return;
     setError("");
-    setMessages((prev) => [...prev, { role: "You", text }]);
+    setPending(text);
+    setStage("");
     setQuestion("");
     setLoading(true);
     try {
-      const { answer, sources, status } = await askNotes(text);
-      setMessages((prev) => [...prev, { role: "Second Brain", text: answer, sources, status }]);
+      const { answer, sources, status, trace } = await askNotes(text, setStage);
+      append(text, { role: "Second Brain", text: answer, sources, status, trace });
     } catch (err) {
-      setMessages((prev) => prev.slice(0, -1));
       setQuestion(text);
-      setError(err.message);
+      setError(err.stage ? stages[err.stage] + " failed. " + err.message : err.message);
     } finally {
       setLoading(false);
+      setPending("");
       requestAnimationFrame(() => input.current?.focus());
     }
   }
@@ -69,15 +79,26 @@ export default function ChatView({ active, notes, onWrite, onClose }) {
     <aside id="ask-notes" aria-label="Ask notes" hidden={!active} className="chat">
       <header>
         <h2>Ask notes<span>.</span></h2>
-        {messages.length > 0 && (
-          <button disabled={loading} className="btn-ghost" onClick={() => { setMessages([]); setError(""); }}>
-            <RotateCcw />Clear chat
-          </button>
-        )}
+        <button className="icon-button" title="History" aria-label="Conversation history" aria-expanded={history}
+          disabled={loading} onClick={() => setHistory(!history)}><History /></button>
+        <button className="icon-button" title="New chat" aria-label="New chat" disabled={loading}
+          onClick={() => { choose(undefined); setHistory(false); setError(""); }}><Plus /></button>
         <button className="icon-button" aria-label="Close chat" onClick={onClose}><X /></button>
       </header>
-      <div className="stream" ref={stream} role="log" aria-label="Chat conversation">
-        {!messages.length && (
+      {storageError && <p role="alert">History couldn’t be saved in this tab.</p>}
+      {history && <section className="chat-history">
+        <h3>Recent conversations</h3>
+        <p>Up to 10 conversations in this tab. Each question uses only your notes and current message.</p>
+        {!threads.length && <p>Ask a question to start your first conversation.</p>}
+        {threads.map(t => <div key={t.id}>
+          <button aria-current={t === current} onClick={() => { choose(t.id); setHistory(false); setError(""); }}>
+            {t.title}<small>{t.messages.length / 2} {t.messages.length === 2 ? "question" : "questions"}</small>
+          </button>
+          <button className="icon-button" aria-label={"Delete conversation " + t.title} onClick={() => remove(t.id)}><Trash2 /></button>
+        </div>)}
+      </section>}
+      <div className="stream" hidden={history} ref={stream} role="log" aria-label="Chat conversation">
+        {!messages.length && !loading && (
           <div className="chat-start">
             <img src="/boat.svg" alt="" />
             <h2>{notes.length ? "What do you want to recall?" : "What would you like to ask?"}</h2>
@@ -88,10 +109,10 @@ export default function ChatView({ active, notes, onWrite, onClose }) {
             )) : <button onClick={onWrite}>Write your first note <ArrowUpRight /></button>}
           </div>
         )}
-        {messages.map(({ role, text, sources, status }, i) => (
-          <div key={i} className="message">
-            <b className="eyebrow">{role}{status === "partial" && " · Partial answer"}</b>
-            <p>{text}</p>
+        {messages.map(({ role, text, sources, status, trace }, i) => (
+          <div key={i} className="message" data-user={role === "You"}>
+            <b className="eyebrow">{role}{status === "partial" ? " · Partial answer" : status === "supported" ? " · Supported" : status === "insufficient" ? " · Insufficient evidence" : ""}</b>
+            {text.split(/\n+/).map((line, index) => <p key={index}>{line}</p>)}
             {sources?.length > 0 && (
               <div className="citations" aria-label="Sources">
                 {sources.map((source, index) => (
@@ -99,12 +120,16 @@ export default function ChatView({ active, notes, onWrite, onClose }) {
                 ))}
               </div>
             )}
+            {trace && <AnswerTrace trace={trace} sources={sources} notes={notes} onExplore={onExplore} />}
           </div>
         ))}
-        {loading && <p role="status">Checking sources…</p>}
+        {loading && <>
+          <div className="message" data-user="true"><b className="eyebrow">You</b><p>{pending}</p></div>
+          <p className="progress" role="status">{stages[stage] || "Sending question"}…</p>
+        </>}
       </div>
       {error && <p role="alert">{error}</p>}
-      <form className="ask" onSubmit={submit}>
+      <form className="ask" hidden={history} onSubmit={submit}>
         <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2} maxLength={1000}
           value={question} ref={input} disabled={loading}
           onChange={(event) => setQuestion(event.target.value)}
@@ -115,7 +140,7 @@ export default function ChatView({ active, notes, onWrite, onClose }) {
           <ArrowUp />
         </button>
       </form>
-      <small>Answers use only your saved notes and the current message.</small>
+      {!history && <small>Each answer uses saved notes and your current message.</small>}
     </aside>
   );
 }

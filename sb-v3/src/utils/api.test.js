@@ -42,3 +42,22 @@ test("an offline visitor can retry opening the notebook", async () => {
   await expect(openGuest()).rejects.toThrow("offline");
   await expect(openGuest()).resolves.toEqual(guest);
 });
+
+test("an opt-in chat decodes split progress frames and returns only the checked answer", async () => {
+  const { askNotes } = require("./api");
+  const { TextDecoderStream } = require("stream/web");
+  const original = global.TextDecoderStream;
+  global.TextDecoderStream = TextDecoderStream;
+  try {
+    const lines = ['{"stage":"ret', 'rieve"}\n{"stage":"validate"}\n{"answer":"checked"}\n'];
+    fetch.mockReturnValueOnce(response(guest)).mockResolvedValueOnce({
+      ok: true, headers: { get: () => "application/x-ndjson" },
+      body: { pipeThrough: () => ({ getReader: () => ({
+        read: async () => lines.length ? { value: lines.shift() } : { done: true }
+      }) }) },
+    });
+    const stage = jest.fn();
+    await expect(askNotes("where?", stage)).resolves.toEqual({ answer: "checked" });
+    expect(stage.mock.calls).toEqual([["retrieve"], ["validate"]]);
+  } finally { global.TextDecoderStream = original; }
+});
