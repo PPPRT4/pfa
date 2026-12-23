@@ -4,6 +4,7 @@ from functools import lru_cache
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
 from .memory import RELATIONS, normalize
+from .providers import GRAPH_TOP_K
 
 
 load_dotenv()
@@ -98,24 +99,49 @@ def match_entities(user_id, question):
     with get_driver().session() as session:
         matches = session.run("""
             MATCH (e:Entity {user_id:$uid})
-            WHERE $query CONTAINS e.key AND e.key <> ''
+            WHERE $question CONTAINS e.key AND e.key <> ''
             RETURN e.key AS key, e.type AS type
-        """, uid=user_id, query=query).data()
+        """, uid=user_id, question=query).data()
         return [row for row in matches
                 if re.search(r"(?<!\w)" + re.escape(row["key"]) + r"(?!\w)", query)]
 
 
-def expand(user_id, atom_ids, limit=5):
-    """Find neighboring memories, ranked by number of shared entities."""
+def expand(user_id, atom_ids, *, entities=(), limit=GRAPH_TOP_K):
+    """Rank new atoms touching an anchor or one explicitly connected entity."""
+    if not atom_ids and not entities:
+        return []
     with get_driver().session() as session:
         return [row["id"] for row in session.run("""
-            UNWIND $ids AS id
-            MATCH (a:Atom {user_id:$uid, id:id})-[:MENTIONS]->(e:Entity {user_id:$uid})
-                  <-[:MENTIONS]-(other:Atom {user_id:$uid})
-            WHERE NOT other.id IN $ids
-            RETURN other.id AS id, count(DISTINCT e) AS shared
-            ORDER BY shared DESC, id LIMIT $limit
-        """, uid=user_id, ids=atom_ids, limit=limit)]
+            CALL () {
+                UNWIND $entities AS entity
+                MATCH (e:Entity {user_id:$uid, type:entity.type, key:entity.key})
+                RETURN e, 1 AS named
+                UNION ALL
+                UNWIND $seeds AS id
+                MATCH (:Atom {user_id:$uid, id:id})-[:MENTIONS]->(e:Entity {user_id:$uid})
+                RETURN e, 0 AS named
+            }
+            WITH e, max(named) AS direct
+            CALL (e) {
+                RETURN e AS neighbor, 0 AS via
+                UNION ALL
+                MATCH (e)-[r]-(neighbor:Entity {user_id:$uid})
+                WHERE type(r) IN $kinds
+                RETURN DISTINCT neighbor, 1 AS via
+            }
+            WITH neighbor, max(CASE WHEN via = 0 THEN direct ELSE 0 END) AS named,
+                 max(via) AS linked, 1 - min(via) AS anchor
+            WITH neighbor, named, linked, anchor,
+                 COUNT { (:Atom {user_id:$uid})-[:MENTIONS]->(neighbor) } AS frequency
+            MATCH (other:Atom {user_id:$uid})-[:MENTIONS]->(neighbor)
+            WHERE NOT other.id IN $exclude
+            WITH other, max(named) AS exact, max(linked) AS related,
+                 sum(anchor) AS shared, sum(1.0 / frequency) AS specificity
+            RETURN other.id AS id
+            ORDER BY exact DESC, related DESC, shared DESC, specificity DESC, id
+            LIMIT $limit
+        """, uid=user_id, entities=list(entities), seeds=atom_ids[:10],
+            kinds=sorted(RELATIONS), exclude=atom_ids, limit=limit)]
 
 
 def graph_rows(user_id, atom_ids):
