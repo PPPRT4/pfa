@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Brand, ThemeButton } from "../components/Brand";
 import { signIn } from "../utils/api";
 import "./Login.css";
@@ -42,7 +42,7 @@ export default function Login() {
       <section className="access">
         <ThemeButton />
         <div className="credentials">
-          <Brand />
+          <Link to="/" style={{ color: "inherit", textDecoration: "none" }}><Brand /></Link>
           <h1>{register ? "Create account" : "Welcome back"}<span>.</span></h1>
           <p>{register ? "Start a personal notebook of your own." : "Sign in to your personal notebook."}</p>
           <form onSubmit={submit}>

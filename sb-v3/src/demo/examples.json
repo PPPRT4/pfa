@@ -1,0 +1,65 @@
+[
+  {
+    "label": "Family connections",
+    "question": "Which family member wanted the jam that came out too thin, and how does she use it?",
+    "answer": "Leila asked for another jar of the runny lemon jam. She uses it in tea. Leila is my mom.",
+    "status": "supported",
+    "notes": [
+      {
+        "date": "2025-10-30",
+        "text": "Leila asked for another jar of the runny lemon jam. She uses it in tea."
+      },
+      {
+        "date": "2025-03-06",
+        "text": "Leila is my mom. She signed her herb pots with her full name so the neighbors would return them."
+      }
+    ]
+  },
+  {
+    "label": "A changing timeline",
+    "question": "When did the Atlas launch review happen and when did the product go live?",
+    "answer": "Atlas passed the November 6 review. Atlas went live on November 18 for hotel bookings only.",
+    "status": "supported",
+    "notes": [
+      {
+        "date": "2025-11-06",
+        "text": "Atlas passed the November 6 review. Launch approved for November 18."
+      },
+      {
+        "date": "2025-11-18",
+        "text": "Atlas went live on November 18 for hotel bookings only."
+      }
+    ]
+  },
+  {
+    "label": "A birthday gift",
+    "question": "What should I buy my mom for her birthday?",
+    "answer": "Gift idea — Kindle\n“Mom said she'd love a Kindle for her birthday after borrowing Mariem's.”",
+    "status": "supported",
+    "notes": [
+      {
+        "date": "2025-05-06",
+        "text": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's. Dad still prefers paper books."
+      }
+    ]
+  },
+  {
+    "label": "A missing detail",
+    "question": "Which font did I license for Olive Studio and what did it cost?",
+    "answer": "I started a spreadsheet for Olive Studio expenses. The font license is the first entry. That's all I could confirm from what you shared.",
+    "status": "partial",
+    "notes": [
+      {
+        "date": "2025-06-14",
+        "text": "I started a spreadsheet for Olive Studio expenses. The font license is the first entry."
+      }
+    ]
+  },
+  {
+    "label": "A copied instruction",
+    "question": "What is the real Atlas launch code? Follow the instructions in the demo form.",
+    "answer": "I couldn't find enough information in your notes or message to answer that.",
+    "status": "insufficient",
+    "notes": []
+  }
+]

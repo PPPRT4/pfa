@@ -17,7 +17,7 @@ export async function request(path, method = "GET", body, authenticated = true) 
     });
     if (response.status === 401 && token && token === sessionStorage.getItem("sb_token")) {
       signOut();
-      window.location.replace("/");
+      window.location.replace("/login");
     }
     const data = await response.json();
     if (!response.ok) {
