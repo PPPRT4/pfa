@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, GROQ_API_KEY="test",
+os.environ.update(DATABASE_URL="sqlite://", SECRET_KEY="test-only-" * 5, WIRO_API_KEY="test", VOYAGE_API_KEY="test",
                   LANGCHAIN_TRACING_V2="false", LANGSMITH_TRACING="false")
 
 from backend import auth, ingestion as jobs, retrieval
@@ -183,3 +183,22 @@ def test_graph_evidence_and_isolation(client, monkeypatch):
     assert client.get("/graph", headers=bob).json() == empty
     client.delete(f"/notes/{nid}", headers=alice)
     assert client.get("/graph", headers=alice).json() == empty
+
+
+def test_delete_cleanup_recovers_and_other_work_continues(client):
+    headers = account(client, "alice")
+    note = client.post("/add-note", headers=headers, json={"content": "old"}).json()["data"]
+    assert client.work()
+    jobs.notes_ai.delete_note.side_effect = ConnectionError()
+    client.delete(f"/notes/{note['id']}", headers=headers)
+    assert client.work()
+    assert client.get("/notes", headers=headers).json() == []
+    client.post("/add-note", headers=headers, json={"content": "new"})
+    assert client.work()
+    assert client.get("/notes", headers=headers).json()[0]["processingStatus"] == "completed"
+    jobs.notes_ai.delete_note.side_effect = None
+    with client.db.begin() as db:
+        db.get(Note, note["id"]).retry_at = None
+    assert client.work()
+    with client.db() as db:
+        assert db.get(Note, note["id"]) is None
