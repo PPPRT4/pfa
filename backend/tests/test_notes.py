@@ -40,7 +40,7 @@ def client(monkeypatch):
         db.commit()
     app.dependency_overrides[get_db] = test_db
     monkeypatch.setattr(jobs, "analyze_note", Mock(side_effect=analyze))
-    monkeypatch.setattr(jobs.notes_ai, "embed_atoms", Mock(return_value=[[1.]]), raising=False)
+    monkeypatch.setattr(jobs.notes_ai, "embed_atoms", Mock(return_value=[[1.]]))
     monkeypatch.setattr(jobs.notes_ai, "upsert_note", Mock())
     monkeypatch.setattr(jobs.notes_ai, "delete_note", Mock())
     monkeypatch.setattr(jobs.neo4j, "replace_note", Mock())

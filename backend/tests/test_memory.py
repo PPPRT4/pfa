@@ -49,3 +49,22 @@ def test_wiro_structured_response(monkeypatch):
     reply.return_value = {"choices": [{"message": {"content": "invalid"}}]}
     with pytest.raises(ValueError):
         note_analyzer.analyze_note("Atlas uses FastAPI.", 7, 1)
+
+
+def test_voyage_batch_and_query(monkeypatch):
+    from unittest.mock import Mock
+    from ai import notes_ai
+    monkeypatch.setenv("VOYAGE_API_KEY", "test")
+    monkeypatch.setenv("VOYAGE_MODEL", "test-embedding")
+    post = Mock()
+    reply = post.return_value.raise_for_status.return_value.json
+    reply.return_value = {"data": [{"index": i, "embedding": [i] * 1024} for i in [1, 0]]}
+    monkeypatch.setattr(notes_ai.httpx, "post", post)
+    vectors = notes_ai.embed_atoms([{"text": "one"}, {"text": "two"}])
+    assert vectors[0][0] == 0
+    assert post.call_args.kwargs["json"]["input_type"] == "document"
+    index = Mock()
+    index.query.return_value = {"ids": [["a", "b"], ["b", "c"]], "distances": [[1, 2], [0, 3]]}
+    monkeypatch.setattr(notes_ai, "collection", lambda uid: index)
+    assert notes_ai.search_atoms(1, ["q1", "q2"]) == ["b", "a", "c"]
+    assert post.call_args.kwargs["json"]["input_type"] == "query"
