@@ -88,8 +88,8 @@ test("offers questions about the starter notes", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(<ChatView active notes={[{ content: "The Harbor photo show opens on May 16." }]} />));
-  expect(container.textContent).toContain("When and where does the Harbor photo show open?");
-  expect(container.textContent).toContain("What is Lina working on?");
+  act(() => root.render(<ChatView active notes={[{ content: "Mom’s birthday picnic is at Belvedere Park on May 16 at noon." }]} />));
+  expect(container.textContent).toContain("When and where is Mom’s birthday picnic?");
+  expect(container.textContent).toContain("What gift did I plan for Mom, and where can I buy it?");
   act(() => root.unmount());
 });
