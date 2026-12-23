@@ -26,7 +26,7 @@ test("the public demo plays locally, seeks by chapter and allows replay", () => 
   expect(buttons).toHaveLength(4);
   buttons.forEach((button, i) => {
     act(() => button.click());
-    expect(video.currentTime).toBe([0, 7.58, 12.54, 20.45][i]);
+    expect(video.currentTime).toBe([0, 6.5, 11.875, 16.792][i]);
     act(() => video.dispatchEvent(new Event("timeupdate")));
     expect(button.getAttribute("aria-current")).toBe("step");
   });

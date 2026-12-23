@@ -8,10 +8,10 @@ import "./Demo.css";
 
 const film = process.env.PUBLIC_URL + "/second-brain";
 const chapters = [
-  { start: 0, title: "Write and save a note" },
-  { start: 7.58, title: "Explore the note graph" },
-  { start: 12.54, title: "Ask a question" },
-  { start: 20.45, title: "Check citations and retrieval" },
+  { start: 0, title: "Ask a question" },
+  { start: 6.5, title: "Check citations and retrieval" },
+  { start: 11.875, title: "Trace sources in the graph" },
+  { start: 16.792, title: "Write and save a note" },
 ];
 
 export default function Demo() {
@@ -50,7 +50,7 @@ export default function Demo() {
           <section className="pitch">
             <div className="edition">Personal knowledge graph</div>
             <h1>Your notes,<br /><em>connected<span>.</span></em></h1>
-            <p>Capture ideas and import text files. Explore how people, places and projects connect, then ask questions and check the original passages.</p>
+            <p>Ask a question across your notes. Check the original passages and explore the links between people, places and projects.</p>
             <div className="launch">
               <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
               <Link className="btn-ghost bench-link" to="/benchmark"><ChartNoAxesColumn /> Benchmark</Link>
@@ -82,7 +82,7 @@ export default function Demo() {
               onError={() => setFailed(true)} onEnded={() => { setStarted(false); setChapter(-1); }}>
               <track kind="descriptions" src={film + ".vtt"} srcLang="en" label="English" />
             </video>
-            <p hidden id="description">Save a picnic reminder. Trace the link between lemon cake and Green Corner through Lina. Ask where to meet her, then inspect both sources and the retrieval steps. Waits are shortened.</p>
+            <p hidden id="description">Ask where to meet the person bringing the lemon cake. Check the citations, trace the two notes through Lina in the graph, then save a picnic reminder. Waits are shortened.</p>
             {failed ? (
               <a className="cover" href={film + ".mp4"} download>Download the walkthrough</a>
             ) : !started && (
