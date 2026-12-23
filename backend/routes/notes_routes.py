@@ -1,9 +1,13 @@
+import json
 import logging
+from time import monotonic
 import sys
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from langsmith import tracing_context
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +31,7 @@ if root not in sys.path:
     sys.path.append(root)
 
 from Langgraph_agent.langgraph_agent import build_graph
+from ai.notes_ai import ranking_trace
 if __package__ == "backend.routes":
     from ..ingestion import enqueue
     from .. import retrieval
@@ -51,6 +56,7 @@ def serialize_note(note):
         "id": note.id, "title": note.title, "content": note.content,
         "topic": note.topic, "createdAt": note.created_at.isoformat(),
         "revision": note.revision, "processingStatus": note.processing_status,
+        "attempts": note.attempts,
         "apiStatus": "pending" if note.pending_sync else "success",
         "aiResult": {
             "type": note.topic,
@@ -138,13 +144,17 @@ def retry_note(note_id: int, db: Session = Depends(get_db), user_id: int = Depen
 
 
 @router.post("/chat", response_model=ChatResponse)
-def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
+def get_chat_result(request: Request, payload: PromptRequest, db: Session = Depends(get_db),
                     user_id: int = Depends(current_user_id)):
     reserve_job(db, question=True)
     db.commit()
+    state = {"query": payload.prompt, "user_id": user_id}
+    if "application/x-ndjson" in request.headers.get("accept", ""):
+        return StreamingResponse(chat_events(state, db), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
     try:
         with tracing_context(enabled=False):
-            result = graph_app.invoke({"query": payload.prompt, "user_id": user_id})
+            result = graph_app.invoke(state)
         reply = ChatResponse.model_validate(result)
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 429:
@@ -155,6 +165,10 @@ def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
         logger.warning("Chat unavailable (%s)", type(exc).__name__)
         raise HTTPException(503, "Chat unavailable. Please try again shortly.") from exc
 
+    return check_sources(db, user_id, reply)
+
+
+def check_sources(db, user_id, reply):
     # An edit or deletion can finish while the provider is selecting sources.
     citations = [s for s in reply.sources if s.type == "note"]
     if citations:
@@ -164,6 +178,61 @@ def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
                or s.evidence not in current[s.noteId].content for s in citations):
             raise HTTPException(409, "A source changed. Please ask again.")
     return reply
+
+
+def event(**fields):
+    return json.dumps(fields, ensure_ascii=False) + "\n"
+
+
+def trace_documents(docs, ranked):
+    # Emit identifiers only. Text and entities come from the browser's matching revision.
+    ranks = {doc["id"]: i for i, doc in enumerate(ranked, 1)}
+    return [{
+        "noteId": doc["id"], "revision": doc["revision"], "rank": ranks.get(doc["id"]),
+        "vector": [m["atomId"] for m in doc["matches"] if m["distance"] is not None],
+        "graph": [m["atomId"] for m in doc["matches"] if m["distance"] is None],
+    } for doc in docs]
+
+
+async def chat_events(state, db):
+    """Stream completed stages, never raw model output or intermediate graph state."""
+    trace = {"ranking": "skipped", "steps": []}
+    token = ranking_trace.set(trace)
+    start = last = monotonic()
+    pending = "retrieve"
+    try:
+        yield event(stage=pending)
+        with tracing_context(enabled=False):
+            async for update in graph_app.astream(state, stream_mode="updates"):
+                result = update[pending]
+                if pending == "retrieve":
+                    docs = result["docs"]
+                    next_stage = "rerank"
+                elif pending == "rerank":
+                    trace["documents"] = trace_documents(docs, result["docs"])
+                    next_stage = "select"
+                elif pending == "select":
+                    trace["modelUsed"] = result.get("selection") is not None
+                    next_stage = "validate"
+                else:
+                    reply = ChatResponse.model_validate(result)
+                    await run_in_threadpool(check_sources, db, state["user_id"], reply)
+                    next_stage = None
+                now = monotonic()
+                trace["steps"].append({"name": pending, "ms": round((now - last) * 1000)})
+                last = now
+                if next_stage:
+                    pending = next_stage
+                    yield event(stage=pending)
+        trace["ms"] = round((monotonic() - start) * 1000)
+        yield event(**reply.model_dump(), trace=trace)
+    except HTTPException as exc:
+        yield event(error=exc.detail, failed=pending)
+    except Exception as exc:
+        logger.warning("Chat stage %s unavailable (%s)", pending, type(exc).__name__)
+        yield event(error="Chat unavailable. Please try again shortly.", failed=pending)
+    finally:
+        ranking_trace.reset(token)
 
 
 @router.get("/graph")

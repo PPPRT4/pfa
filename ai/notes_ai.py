@@ -2,12 +2,16 @@ import os
 import logging
 import re
 from functools import lru_cache
+from contextvars import ContextVar
 
 import httpx
 
 from .providers import http, RERANK_TOP_K, VECTOR_TOP_K, setting
 
 logger = logging.getLogger(__name__)
+
+# Optional per-request telemetry. A timed-out reranker keeps retrieval order.
+ranking_trace = ContextVar("ranking_trace", default=None)
 
 
 @lru_cache(maxsize=1)
@@ -85,8 +89,11 @@ def retain_identity(question, notes, ranked):
 
 def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
     """Rank original text only. Keep IDs and revisions local to the app."""
+    trace = ranking_trace.get()
     if len(notes) <= limit:
         return notes
+    if trace is not None:
+        trace["ranking"] = "voyage"
     try:
         response = http.post(
             "https://api.voyageai.com/v1/rerank", timeout=8,
@@ -102,6 +109,8 @@ def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
     except (httpx.HTTPError, KeyError, ValueError, TypeError, RuntimeError) as exc:
         if strict:
             raise
+        if trace is not None:
+            trace["ranking"] = "fallback"
         logger.warning("Using retrieval order, reranking unavailable (%s)", type(exc).__name__)
         return notes[:limit]
 

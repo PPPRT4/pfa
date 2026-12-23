@@ -382,3 +382,36 @@ def test_samples_recover_without_paid_calls_and_stay_deleted(client, monkeypatch
     assert client.delete(f"/notes/{samples[0]['id']}", headers=headers).status_code == 200
     assert len(client.get("/notes", headers=open_guest(client)).json()) == 9
     assert client.post("/add-note", json={"content": "fits"}, headers=headers).status_code == 200
+
+
+def test_chat_stream_traces_both_indexes_without_leaking_state(client, monkeypatch):
+    import json
+    headers = account(client, "stream")
+    headers["Accept"] = "application/x-ndjson"
+    ids = []
+    for content in ("Meet Sara at noon.", "Sara brings tea."):
+        ids.append(client.post("/add-note", headers=headers, json={"content": content}).json()["data"]["id"])
+        assert client.work()
+    first, second = [f"{nid}:1:0" for nid in ids]
+    monkeypatch.setattr(retrieval, "SessionLocal", client.db)
+    monkeypatch.setattr(jobs.neo4j, "match_entities", Mock(return_value=[]))
+    monkeypatch.setattr(jobs.notes_ai, "search_atoms", Mock(return_value={first: 0.0}))
+    monkeypatch.setattr(jobs.neo4j, "expand", Mock(return_value=[second, "999:1:0"]))
+    select = Mock(return_value=agent.Selection(kind="recall", status="supported",
+                  matches=[agent.Match(index=1, gift_item="")]))
+    monkeypatch.setattr(agent, "complete", select)
+    def ask():
+        reply = client.post("/chat", headers=headers, json={"prompt": "What will Sara bring?"})
+        assert "Meet Sara at noon" not in reply.text and "999:1:0" not in reply.text
+        return [json.loads(line) for line in reply.text.splitlines()]
+    *steps, result = ask()
+    assert steps == [{"stage": name} for name in ("retrieve", "rerank", "select", "validate")]
+    assert result["sources"][0]["noteId"] == ids[1]
+    trace = result["trace"]
+    assert trace["ranking"] == "skipped" and trace["modelUsed"]
+    assert trace["documents"][0]["vector"] == [first]
+    assert trace["documents"][1]["graph"] == [second]
+    assert "selection" not in result and "evidence" not in result
+    select.side_effect = TimeoutError("private detail")
+    failure = ask()[-1]
+    assert failure["failed"] == "select" and "private detail" not in str(failure)
