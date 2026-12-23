@@ -67,7 +67,7 @@ def search_atoms(user_id, queries, limit=VECTOR_TOP_K):
     return dict(sorted(ranks.items(), key=lambda pair: pair[1])[:limit])
 
 
-def rerank(question, notes, limit=RERANK_TOP_K):
+def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
     """Rank original text only. Keep IDs and revisions local to the app."""
     if len(notes) <= limit:
         return notes
@@ -84,5 +84,7 @@ def rerank(question, notes, limit=RERANK_TOP_K):
             raise ValueError("Invalid Voyage rerank indices")
         return [notes[i] for i in indices]
     except (httpx.HTTPError, KeyError, ValueError, TypeError, RuntimeError) as exc:
+        if strict:
+            raise
         logger.warning("Using retrieval order, reranking unavailable (%s)", type(exc).__name__)
         return notes[:limit]

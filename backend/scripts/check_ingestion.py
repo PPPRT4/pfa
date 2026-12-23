@@ -101,11 +101,11 @@ def check():
     assert len(data["nodes"]) == 5, data
     assert len([e for e in data["links"] if e["kind"] == "USES"]) == 2
     real_search = vec.search_atoms
-    vec.search_atoms = lambda uid, qs: {f"{ids[0]}:1:1": 0.1}
+    vec.search_atoms = lambda uid, qs, **kwargs: {f"{ids[0]}:1:1": 0.1}
     docs = retrieval.retrieve(1, ["SQL"])
     assert len(docs) == 2 and docs[1]["id"] == second and docs[1]["content"] == "ATLAS uses FastAPI"
     assert len(docs[0]["matches"]) == 2
-    vec.search_atoms = lambda uid, qs: {}
+    vec.search_atoms = lambda uid, qs, **kwargs: {}
     assert {n["id"] for n in retrieval.retrieve(1, ["SQL"])} == {ids[0], second}
     assert retrieval.retrieve(2, ["SQL"]) == []
     vec.search_atoms = real_search

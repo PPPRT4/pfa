@@ -160,8 +160,8 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     assert response.json() == {"answer": "milk on Friday", "status": "supported", "sources": [
         {"type": "note", "noteId": note["id"], "revision": 1, "title": "milk on Friday",
          "evidence": "milk on Friday"}]}
-    vector.assert_called_once_with(1, ["milk"])
-    graph.assert_called_once_with(1, [aid], entities=[])
+    vector.assert_called_once_with(1, ["milk"], limit=retrieval.VECTOR_TOP_K)
+    graph.assert_called_once_with(1, [aid], entities=[], limit=retrieval.GRAPH_TOP_K)
     generate.assert_called_once()
     assert "milk on Friday" in generate.call_args.args[0]
     assert retrieval.retrieve(2, ["milk"]) == []

@@ -81,3 +81,9 @@ def test_graph_only_offers_reranked_text_to_wiro(voyage, monkeypatch):
     assert "source 0" not in select.call_args.args[0]
     select.assert_called_once()
     voyage.assert_called_once()
+
+
+def test_strict_benchmark_does_not_silently_score_a_failed_rerank(voyage):
+    voyage.side_effect = httpx.ReadTimeout("timeout")
+    with pytest.raises(httpx.ReadTimeout):
+        notes_ai.rerank("q", NOTES, 10, strict=True)

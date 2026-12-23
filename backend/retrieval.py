@@ -2,6 +2,7 @@
 from itertools import zip_longest
 
 from ai import neo4j, notes_ai
+from ai.providers import GRAPH_TOP_K, VECTOR_TOP_K
 
 if __package__:
     from .database import SessionLocal
@@ -23,16 +24,16 @@ def current_atoms(db, user_id, ids):
     return {a["id"]: (n, a) for n in notes for a in n.analysis["atoms"] if a["id"] in ids}
 
 
-def retrieve(user_id, queries):
+def retrieve(user_id, queries, *, vector_limit=VECTOR_TOP_K, graph_limit=GRAPH_TOP_K):
     with SessionLocal() as db:
         if not ready_notes(db, user_id).with_entities(Note.id).first():
             return []
     entities = neo4j.match_entities(user_id, queries[0])
-    hits = notes_ai.search_atoms(user_id, queries)
+    hits = notes_ai.search_atoms(user_id, queries, limit=vector_limit)
     with SessionLocal() as db:
         valid = current_atoms(db, user_id, hits)
     seeds = [i for i in hits if i in valid]
-    neighbors = neo4j.expand(user_id, seeds, entities=entities)
+    neighbors = neo4j.expand(user_id, seeds, entities=entities, limit=graph_limit)
     # Interleave the two rankings so a reranker outage cannot hide all graph hits.
     candidates = list(dict.fromkeys(key for pair in zip_longest(seeds, neighbors)
                                     for key in pair if key is not None))
