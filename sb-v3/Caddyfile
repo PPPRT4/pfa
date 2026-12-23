@@ -1,0 +1,29 @@
+{$SITE_ADDRESS} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        X-Frame-Options DENY
+    }
+
+    handle_path /api/* {
+        request_body {
+            max_size 16KB
+        }
+        @allowed path /guest /notes /notes/* /graph /add-note /chat
+        handle @allowed {
+            reverse_proxy api:8000 {
+                header_up X-Forwarded-For {remote_host}
+            }
+        }
+        handle {
+            respond 404
+        }
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
