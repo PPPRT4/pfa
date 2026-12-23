@@ -3,7 +3,7 @@ import argparse
 import json
 
 from .evaluators.ingestion import GOLD, judge_extraction
-from .evaluators.judge import ANSWER, Answer, answer_scores, judge, judge_model
+from .evaluators.judge import ANSWER, Answer, answer_scores, calibrate, judge, judge_model
 from .measure import judge_input, measure
 from .restore import checkpoint, restore_isolated
 from .stack import NOTES, OUT, QUESTIONS, isolated, write
@@ -60,6 +60,7 @@ def evaluate(split, limit, retry):
 
             def grade(events):
                 verdict = judge(judge_input(q, row), ANSWER, Answer, events)
+                verdict = calibrate(verdict, q, row)
                 return dict(verdict=verdict.model_dump(), scores=answer_scores(verdict, row["ranked"]))
 
             score(path, row, grade)

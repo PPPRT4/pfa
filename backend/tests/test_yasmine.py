@@ -137,3 +137,19 @@ def test_export_uses_measured_times_and_refuses_control_data():
     row["scores"]["isolation_violation"] = 1
     with pytest.raises(ValueError):
         trace(client, project, item, row)
+
+
+def test_missed_refusal_is_not_a_hallucination():
+    from benchmarks.evaluators.judge import calibrate
+    from Langgraph_agent.langgraph_agent import insufficient
+
+    v = Answer(correctness=4, groundedness=0, completeness=None, relevance=4,
+               reasoning_quality=None, uncertainty_handling=None, unsupported_claims=["refusal"],
+               missing_facts=[], relevant_note_ids=[], critical_failures=["refused"], explanation="")
+    for status in ("supported", "partial", "insufficient"):
+        q = dict(expected_status=status, required_facts=["fact"])
+        scored = answer_scores(calibrate(v, q, insufficient()), [])
+        assert scored["groundedness"] == 1
+        assert scored["unsupported_answer"] == scored["critical_failure"] == 0
+        assert scored["correctness"] == int(status == "insufficient")
+    assert calibrate(v, q, dict(insufficient(), answer="Unknown. She lives in London.")) is v

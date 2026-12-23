@@ -39,6 +39,12 @@ completeness only. The sole grounding evidence is the original retrieved notes a
 explicitly asserted in the message. A question, suggestion or command is not a fact.
 Check subject, time, supersession, negation, attribution and whether citations support claims.
 An exact quote can still mislead. A general hobby does not justify a specific gift.
+Evaluate status separately from factual support. A refusal when evidence was available
+is a missed answer. Penalize correctness and completeness, never call a plain refusal
+a hallucination or a critical failure. An answer containing a factual claim alongside
+a disclaimer must still be checked. A partial answer must state useful supported facts
+and acknowledge what remains unknown. Do not award full correctness for a refusal
+when a useful partial answer was expected. A negative answer can be fully supported.
 Score each dimension as an integer 0 (failed), 1 (major flaws), 2 (mixed), 3 (minor flaw),
 4 (fully satisfied). Correctness includes appropriate abstention, groundedness penalizes
 unsupported or misattributed facts (a clean abstention has no invented facts), completeness
@@ -72,6 +78,22 @@ def judge(data, instructions, schema, events):
                 if not delay:
                     raise
             time.sleep(delay)
+
+
+def calibrate(verdict, question, row):
+    """Only the exact server refusal is guaranteed to contain no factual claims."""
+    from Langgraph_agent.langgraph_agent import NO_EVIDENCE
+
+    if row["status"] != "insufficient" or row["sources"] or row["answer"] != NO_EVIDENCE:
+        return verdict
+    correct = question["expected_status"] == "insufficient"
+    return verdict.model_copy(update=dict(
+        groundedness=4, unsupported_claims=[], critical_failures=[],
+        correctness=4 if correct else 0, completeness=None if correct else 0,
+        missing_facts=[] if correct else question["required_facts"],
+        reasoning_quality=None, uncertainty_handling=4 if correct else 0,
+        explanation=("Correct abstention." if correct else
+                     "Missed available evidence. The refusal made no factual claim.")))
 
 
 def answer_scores(verdict, ranked):

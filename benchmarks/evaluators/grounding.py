@@ -8,6 +8,8 @@ def grounding_scores(question, row, originals):
     scores = dict(status_accuracy=int(status == expected))
     if expected == "insufficient":
         scores["correct_abstention"] = int(status == "insufficient" and not sources)
+    else:
+        scores["false_abstention"] = int(status == "insufficient")
     valid_ids = []
     for source in sources:
         key = source["id"]
