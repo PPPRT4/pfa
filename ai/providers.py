@@ -17,6 +17,19 @@ def setting(key):
     return value
 
 
+def positive_limit(name, default):
+    value = int(os.getenv(name, default))
+    if value < 1:
+        raise ValueError(f"{name} must be positive")
+    return value
+
+
+VECTOR_TOP_K = positive_limit("VECTOR_TOP_K", 50)
+GRAPH_TOP_K = positive_limit("GRAPH_TOP_K", 30)
+RERANK_TOP_K = positive_limit("RERANK_TOP_K", 10)
+ANSWER_MAX_SOURCES = positive_limit("ANSWER_MAX_SOURCES", 5)
+
+
 def wiro_headers():
     key = setting("WIRO_API_KEY")
     secret = os.getenv("WIRO_API_SECRET", "").strip()
