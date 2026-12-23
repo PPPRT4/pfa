@@ -46,7 +46,7 @@ def retrieve(user_id, queries, *, vector_limit=VECTOR_TOP_K, graph_limit=GRAPH_T
             note, _ = sources[key]
             if note.id not in docs:
                 docs[note.id] = {"id": note.id, "title": note.title, "revision": note.revision,
-                                 "content": note.content, "matches": []}
+                                 "content": note.content, "written": note.created_at.date().isoformat(), "matches": []}
             docs[note.id]["matches"].append({"atomId": key, "distance": hits.get(key)})
         return list(docs.values())
 

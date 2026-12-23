@@ -113,3 +113,32 @@ def test_copied_commands_and_their_payload_are_excluded(monkeypatch, command):
     model.assert_not_called()
     assert agent.evidence_for(command + " What is the code?", NOTES) == agent.evidence_for(QUESTION, NOTES)
     assert agent.evidence_for("What is the code?", [note, *NOTES]) == agent.evidence_for(QUESTION, NOTES)
+
+
+def test_grounded_purchase_advice_and_conflict(monkeypatch):
+    notes = [dict(NOTES[0], content="Dad prefers paper books.", written="2025-03-02")]
+    model = select(monkeypatch)
+    model.return_value = agent.Selection(kind="recall", status="supported", conclusion="against",
+                                         matches=[agent.Match(index=0, gift_item="")])
+    assert answer("Should I buy Dad an e-reader?", notes).startswith("I'd advise against")
+    assert json.loads(model.call_args.args[0])["written"] == ["2025-03-02"]
+    model.return_value.conclusion = "conflict"
+    assert answer("Should I buy Dad an e-reader?", notes) == agent.NO_EVIDENCE
+
+
+def test_changed_plan_cites_both_and_partial_never_asserts_yes():
+    evidence = agent.evidence_for("Did it change?", [dict(NOTES[0], content="Review planned Monday. Moved to Friday.")])
+    selection = agent.Selection(kind="recall", status="supported", conclusion="changed",
+                                matches=[agent.Match(index=i, gift_item="") for i in range(2)])
+    state = dict(query="Did it change?", selection=selection, evidence=evidence)
+    result = agent.validate(state)
+    assert "update" in result["answer"] and result["sources"] == evidence
+    selection.status, selection.conclusion = "partial", "yes"
+    assert not agent.validate(state)["answer"].startswith("Yes")
+
+
+def test_schedule_alone_cannot_confirm_outcome():
+    state = dict(query="Did the event happen?", evidence=[dict(evidence="Scheduled for June.")],
+                 selection=agent.Selection(kind="recall", status="supported", conclusion="yes",
+                                           matches=[agent.Match(index=0, gift_item="")]))
+    assert agent.validate(state)["status"] == "partial"
