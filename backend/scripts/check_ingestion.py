@@ -90,13 +90,24 @@ def check():
     drain()
     assert vec.collection(1).count() == 3
     assert graph.expand(1, [f"{ids[0]}:1:0"]) == [f"{second}:1:0", f"{ids[0]}:1:1"]
+    names = graph.match_entities(1, "What uses SQL?")
+    assert names == [{"key": "sql", "type": "Technology"}]
+    assert graph.match_entities(2, "What uses SQL?") == []
+    linked = graph.expand(1, [], entities=names)
+    assert linked[0] == f"{ids[0]}:1:1" and f"{second}:1:0" in linked
+    assert graph.expand(1, linked, entities=names) == []
+    assert graph.expand(1, [], entities=names, limit=1) == linked[:1]
     data = c.get("/graph", headers=alice).json()
     assert len(data["nodes"]) == 5, data
     assert len([e for e in data["links"] if e["kind"] == "USES"]) == 2
     real_search = vec.search_atoms
-    vec.search_atoms = lambda uid, qs: [f"{ids[0]}:1:1"]
+    vec.search_atoms = lambda uid, qs: {f"{ids[0]}:1:1": 0.1}
     docs = retrieval.retrieve(1, ["SQL"])
-    assert len(docs) == 2 and docs[1] == {"id": second, "content": "ATLAS uses FastAPI"}, docs
+    assert len(docs) == 2 and docs[1]["id"] == second and docs[1]["content"] == "ATLAS uses FastAPI"
+    assert len(docs[0]["matches"]) == 2
+    vec.search_atoms = lambda uid, qs: {}
+    assert {n["id"] for n in retrieval.retrieve(1, ["SQL"])} == {ids[0], second}
+    assert retrieval.retrieve(2, ["SQL"]) == []
     vec.search_atoms = real_search
     assert c.put(path, headers=alice, json={"content": "Atlas uses Neo4j"}).is_success
     drain()

@@ -149,7 +149,8 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     assert client.work()
     aid = f"{note['id']}:1:0"
     monkeypatch.setattr(retrieval, "SessionLocal", client.db)
-    vector, graph = Mock(return_value=[aid]), Mock(return_value=[])
+    vector, graph = Mock(return_value={aid: 0.1}), Mock(return_value=[])
+    monkeypatch.setattr(jobs.neo4j, "match_entities", Mock(return_value=[]))
     monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
     monkeypatch.setattr(jobs.neo4j, "expand", graph)
     monkeypatch.setattr(jobs.neo4j, "graph_rows", Mock(return_value=[]))
@@ -158,7 +159,7 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     response = client.post("/chat", headers=headers, json={"prompt": "milk", "user_id": 2})
     assert response.json() == {"answer": f"“milk on Friday” — Note #{note['id']}"}
     vector.assert_called_once_with(1, ["milk"])
-    graph.assert_called_once_with(1, [aid])
+    graph.assert_called_once_with(1, [aid], entities=[])
     generate.assert_called_once()
     assert "milk on Friday" in generate.call_args.args[0]
     assert retrieval.retrieve(2, ["milk"]) == []

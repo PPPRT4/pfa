@@ -1,4 +1,6 @@
 """Use only current, fully indexed SQL revisions as sources for chat and the map."""
+from itertools import zip_longest
+
 from ai import neo4j, notes_ai
 
 if __package__:
@@ -25,21 +27,26 @@ def retrieve(user_id, queries):
     with SessionLocal() as db:
         if not ready_notes(db, user_id).with_entities(Note.id).first():
             return []
+    entities = neo4j.match_entities(user_id, queries[0])
     hits = notes_ai.search_atoms(user_id, queries)
     with SessionLocal() as db:
         valid = current_atoms(db, user_id, hits)
     seeds = [i for i in hits if i in valid]
-    if not seeds:
-        return []
-    candidates = seeds + neo4j.expand(user_id, seeds)
-    # Graph connections and embeddings locate sources. Only original text is evidence.
+    neighbors = neo4j.expand(user_id, seeds, entities=entities)
+    # Interleave the two rankings so a reranker outage cannot hide all graph hits.
+    candidates = list(dict.fromkeys(key for pair in zip_longest(seeds, neighbors)
+                                    for key in pair if key is not None))
     with SessionLocal() as db:
         sources = current_atoms(db, user_id, candidates)
         docs = {}
         for key in candidates:
-            if key in sources:
-                note, _ = sources[key]
-                docs[note.id] = {"id": note.id, "content": note.content}
+            if key not in sources:
+                continue
+            note, _ = sources[key]
+            if note.id not in docs:
+                docs[note.id] = {"id": note.id, "title": note.title, "revision": note.revision,
+                                 "content": note.content, "matches": []}
+            docs[note.id]["matches"].append({"atomId": key, "distance": hits.get(key)})
         return list(docs.values())
 
 
