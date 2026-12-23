@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, History, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, CalendarDays, Gift, History, MessageSquare, MessagesSquare, Network, Plus, Trash2 } from "lucide-react";
+import { ThemeButton } from "./Brand";
 import AnswerTrace, { stages } from "./AnswerTrace";
 import useConversations from "./useConversations";
 import "./ChatView.css";
@@ -31,7 +32,7 @@ function Citation({ source, notes, number }) {
   );
 }
 
-export default function ChatView({ active, notes, onWrite, onClose, onExplore }) {
+export default function ChatView({ active, notes, status = "ready", indexed, entityCount, onWrite, onSelect, onExplore, children }) {
   const { current, threads, append, remove, choose, storageError } = useConversations();
   const [history, setHistory] = useState(false);
   const [stage, setStage] = useState("");
@@ -69,22 +70,29 @@ export default function ChatView({ active, notes, onWrite, onClose, onExplore })
     }
   }
 
+  const starting = !messages.length && !loading;
   const prompts = notes.some(n => n.content?.includes("Mom’s birthday picnic"))
-    ? ["When and where is Mom’s birthday picnic?", "What gift did I plan for Mom, and where can I buy it?",
-      "Where am I meeting the person bringing the lemon cake?"]
-    : ["What plans have I made?",
-      notes.some(n => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
+    ? [[Network, "Where am I meeting the person bringing the lemon cake?"],
+      [Gift, "What gift did I plan for Mom, and where can I buy it?"],
+      [CalendarDays, "When and where is Mom’s birthday picnic?"]]
+    : [[CalendarDays, "What plans have I made?"],
+      [BookOpen, notes.some(n => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"]];
 
   return (
-    <aside id="ask-notes" aria-label="Ask notes" hidden={!active} className="chat">
-      <header>
-        <h2>Ask notes<span>.</span></h2>
-        <button className="icon-button" title="History" aria-label="Conversation history" aria-expanded={history}
-          disabled={loading} onClick={() => setHistory(!history)}><History /></button>
-        <button className="icon-button" title="New chat" aria-label="New chat" disabled={loading}
-          onClick={() => { choose(undefined); setHistory(false); setError(""); }}><Plus /></button>
-        <button className="icon-button" aria-label="Close chat" onClick={onClose}><X /></button>
-      </header>
+    <section id="ask-notes" aria-label="Ask notes" hidden={!active} className="chat">
+      <div className="topline">
+        {children}
+        <h1><MessagesSquare />Ask notes</h1>
+        <div className="utilities">
+          <button className="btn-ghost" title="History" aria-label="Conversation history" aria-expanded={history}
+            disabled={loading} onClick={() => setHistory(!history)}><History /><span>History</span></button>
+          <button className="btn-ghost" title="New chat" aria-label="New chat" disabled={loading}
+            onClick={() => { choose(undefined); setHistory(false); setError(""); }}>
+            <Plus /><span>New chat</span>
+          </button>
+          {active && <ThemeButton />}
+        </div>
+      </div>
       {storageError && <p role="alert">History couldn’t be saved in this tab.</p>}
       {history && <section className="chat-history">
         <h3>Recent conversations</h3>
@@ -97,50 +105,67 @@ export default function ChatView({ active, notes, onWrite, onClose, onExplore })
           <button className="icon-button" aria-label={"Delete conversation " + t.title} onClick={() => remove(t.id)}><Trash2 /></button>
         </div>)}
       </section>}
-      <div className="stream" hidden={history} ref={stream} role="log" aria-label="Chat conversation">
-        {!messages.length && !loading && (
-          <div className="chat-start">
-            <img src="/boat.svg" alt="" />
-            <h2>{notes.length ? "What do you want to recall?" : "What would you like to ask?"}</h2>
-            {notes.length ? prompts.map((prompt) => (
-              <button key={prompt} onClick={() => { setQuestion(prompt); input.current.focus(); }}>
-                {prompt}<ArrowUpRight />
+      <div className={starting ? "conversation starting" : "conversation"} hidden={history}>
+        {starting && <div className="chat-intro">
+          <img src="/boat.svg" alt="" />
+          <h2>What do you want to recall<span>?</span></h2>
+          <p>Ask about your notes and follow the answer back to its sources.</p>
+        </div>}
+        <div className="stream" hidden={starting} ref={stream} role="log" aria-label="Chat conversation">
+          {messages.map(({ role, text, sources, status, trace }, i) => (
+            <div key={current.id + ":" + i} className="message" data-user={role === "You"}>
+              <b className="eyebrow">{role}{status === "partial" ? " · Partial answer" : status === "supported" ? " · Supported" : status === "insufficient" ? " · Insufficient evidence" : ""}</b>
+              {text.split(/\n+/).map((line, index) => <p key={index}>{line}</p>)}
+              {sources?.length > 0 && (
+                <div className="citations" aria-label="Sources">
+                  {sources.map((source, index) => (
+                    <Citation key={index} source={source} notes={notes} number={sources.length > 1 ? index + 1 : null} />
+                  ))}
+                </div>
+              )}
+              {trace && <AnswerTrace trace={trace} sources={sources} notes={notes} onExplore={onExplore} />}
+            </div>
+          ))}
+          {loading && <>
+            <div className="message" data-user="true"><b className="eyebrow">You</b><p>{pending}</p></div>
+            <p className="progress" role="status">{stages[stage] || "Sending question"}…</p>
+          </>}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <form className="ask" onSubmit={submit}>
+          <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2} maxLength={1000}
+            value={question} ref={input} disabled={loading}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
+            }} />
+          <div className="ask-tools">
+            {status === "loading" && <span role="status">Loading notes…</span>}
+            {status === "ready" && onSelect && <>
+              <button type="button" title="Browse notes" onClick={() => onSelect("all")}>
+                <BookOpen />{indexed} indexed {indexed === 1 ? "note" : "notes"}
               </button>
-            )) : <button onClick={onWrite}>Write your first note <ArrowUpRight /></button>}
+              <button type="button" title="Explore graph" onClick={() => onSelect("graph")}>
+                <Network />{entityCount} {entityCount === 1 ? "entity" : "entities"}
+              </button>
+            </>}
+            <button className="btn-primary" disabled={loading || !question.trim()} aria-label="Send question">
+              <ArrowUp />
+            </button>
           </div>
-        )}
-        {messages.map(({ role, text, sources, status, trace }, i) => (
-          <div key={current.id + ":" + i} className="message" data-user={role === "You"}>
-            <b className="eyebrow">{role}{status === "partial" ? " · Partial answer" : status === "supported" ? " · Supported" : status === "insufficient" ? " · Insufficient evidence" : ""}</b>
-            {text.split(/\n+/).map((line, index) => <p key={index}>{line}</p>)}
-            {sources?.length > 0 && (
-              <div className="citations" aria-label="Sources">
-                {sources.map((source, index) => (
-                  <Citation key={index} source={source} notes={notes} number={sources.length > 1 ? index + 1 : null} />
-                ))}
-              </div>
-            )}
-            {trace && <AnswerTrace trace={trace} sources={sources} notes={notes} onExplore={onExplore} />}
-          </div>
-        ))}
-        {loading && <>
-          <div className="message" data-user="true"><b className="eyebrow">You</b><p>{pending}</p></div>
-          <p className="progress" role="status">{stages[stage] || "Sending question"}…</p>
-        </>}
+        </form>
+        {starting && status === "ready" && <div className="chat-start">
+          {notes.length ? <>
+            <h3 className="eyebrow">Try a question</h3>
+            {prompts.map(([Icon, prompt]) => (
+              <button key={prompt} onClick={() => { setQuestion(prompt); input.current.focus(); }}>
+                <Icon />{prompt}<ArrowUpRight />
+              </button>
+            ))}
+          </> : <button onClick={onWrite}>Write your first note <ArrowUpRight /></button>}
+        </div>}
+        {!starting && <small>Each answer uses saved notes and your current message.</small>}
       </div>
-      {error && <p role="alert">{error}</p>}
-      <form className="ask" hidden={history} onSubmit={submit}>
-        <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2} maxLength={1000}
-          value={question} ref={input} disabled={loading}
-          onChange={(event) => setQuestion(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
-          }} />
-        <button className="btn-primary" disabled={loading || !question.trim()} aria-label="Send question">
-          <ArrowUp />
-        </button>
-      </form>
-      {!history && <small>Each answer uses saved notes and your current message.</small>}
-    </aside>
+    </section>
   );
 }

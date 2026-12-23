@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { NOTE_TYPES, TYPE_META } from "../utils/classifier";
 import { Brand } from "./Brand";
 
-export default function Sidebar({ notes, active, chat, onSelect, onWrite, close }) {
+export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
   const pending = notes.filter((note) => ["pending", "processing"].includes(note.processingStatus)).length;
 
   function link(id, Icon, label, count) {
@@ -23,7 +23,7 @@ export default function Sidebar({ notes, active, chat, onSelect, onWrite, close 
         {close && <button className="icon-button" aria-label="Close menu" onClick={close}><X /></button>}
       </div>
       <nav aria-label="Second Brain">
-        <button className="btn-primary" aria-expanded={chat} aria-controls="ask-notes" onClick={() => onSelect("chat")}>
+        <button className="btn-primary" aria-current={active === "chat" ? "page" : undefined} onClick={() => onSelect("chat")}>
           <MessagesSquare />Ask notes
         </button>
         <button onClick={onWrite}><Plus />Add note<kbd>N</kbd></button>

@@ -1,8 +1,96 @@
-.chat .chat-start { margin: 6vh auto 0; }
-.chat .chat-start h2 { font-size: 29px; color: var(--pine); }
-.chat .chat-start button { padding: 15px 4px; color: var(--ink); }
-.chat-start button svg, .locate svg { color: var(--accent); }
-.chat-history { overflow-y: auto; }
+.notebook:has(.chat:not([hidden])) { height: 100dvh; }
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.chat .topline { flex-shrink: 0; }
+.chat .topline h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 16px/1.4 "DM Sans Variable", sans-serif;
+  letter-spacing: -.02em;
+}
+.chat .topline h1 svg { color: var(--pine); }
+.chat .utilities button[aria-expanded=true] { background: var(--tint); color: var(--pine); }
+.chat small { color: var(--muted); margin-top: 10px; text-align: center; }
+.conversation, .chat-history {
+  width: min(100%, 750px);
+  margin: 0 auto;
+  padding: 0 5px 20px;
+  overflow-y: auto;
+}
+.conversation { display: flex; flex: 1; flex-direction: column; }
+.conversation.starting { padding-block: clamp(26px, 6vh, 80px) clamp(32px, 10vh, 110px); }
+.starting > * { flex-shrink: 0; }
+.chat-intro { text-align: center; margin-top: auto; margin-bottom: 28px; }
+.chat-intro img { width: 54px; }
+.chat-intro h2 { margin: 20px auto 8px; font-size: clamp(38px, 4.2vw, 56px); text-wrap: balance; }
+.chat-intro h2 span { color: var(--accent); }
+.chat-intro p { color: var(--muted); text-wrap: balance; }
+.conversation [role=alert] { padding: 10px 0; }
+.chat .ask { flex: none; padding: 17px 18px 12px; border-radius: 17px; }
+.ask textarea { max-height: 24dvh; resize: none; field-sizing: content; min-height: 3.2em; }
+.starting .ask textarea { font-size: 18px; }
+.ask-tools { display: flex; gap: 15px; align-items: center; margin-top: 8px; }
+.ask-tools button[type=button] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  min-height: 36px;
+  font-size: 13px;
+}
+.ask-tools button[type=button]:hover { color: var(--accent); }
+.ask-tools button[type=button] svg { width: 16px; color: var(--pine); }
+.ask-tools .btn-primary { margin-left: auto; padding: 0 10px; border-radius: 50%; }
+.chat-start { margin: 32px auto auto; width: 96%; }
+.chat-start h3 { margin-bottom: 7px; }
+.chat-start button {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.chat-start button:hover { color: var(--accent); }
+.chat-start svg:first-child { color: var(--pine); }
+.chat-start svg:last-child { margin-left: auto; }
+.chat-start svg:last-child, .locate svg { color: var(--accent); }
+
+.stream { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 36px 4px 0; margin-bottom: 18px; }
+.message { margin-bottom: 24px; overflow-wrap: anywhere; }
+.message button { text-align: left; }
+.message[data-user=false] > b { color: var(--accent); }
+.message p { margin-top: 6px; white-space: pre-wrap; line-height: 1.7; }
+.message > p { font-size: 17px; }
+.message[data-user=true] > p { font: 500 27px/1.25 var(--display); letter-spacing: -.025em; }
+.chat-history { padding-top: 36px; }
+.citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.citation { max-width: 100%; }
+.citation summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  cursor: pointer;
+  color: var(--pine);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.citation summary svg { flex-shrink: 0; }
+.citation summary:hover, .citation[open] summary { background: var(--tint); }
+.citation[open] { flex-basis: 100%; }
+.citation p { padding: 4px 12px; border-left: 2px solid var(--accent); font-size: 14px; }
+.citation mark { background: var(--tint); color: var(--pine); }
+
 .chat-history > p { font-size: 14px; margin: 14px 0; color: var(--muted); }
 .chat-history > div { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
 .chat-history > div > button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; padding: 12px 4px; }
@@ -10,8 +98,6 @@
 .chat-history > div small { display: block; text-align: left; margin-top: 4px; }
 .chat .message[data-user=true] { border-left: 2px solid var(--edge); padding-left: 12px; }
 .chat .message[data-user=false] { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
-.chat .citation { display: block; }
-.chat .citation summary { display: flex; align-items: center; text-align: left; background: var(--paper); }
 .message .locate { display: flex; align-items: center; gap: 6px; padding: 12px 0 0; font-size: 13px; }
 .answer-trace { padding-top: 13px; font-size: 13px; }
 .answer-trace summary { cursor: pointer; color: var(--pine); font-weight: 600; }
@@ -35,8 +121,35 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 }
 
-.chat .stream { overscroll-behavior: contain; }
-.chat .message button { text-align: left; }
-@media (max-width: 1150px) {
-  body:has(.chat:not([hidden])) { overflow: hidden; }
+@media (max-width: 930px) {
+  .chat .topline h1 { display: none; }
+}
+@media (max-width: 600px) {
+  .chat .utilities .btn-ghost { width: 38px; padding: 0; }
+  .chat .utilities span { display: none; }
+  .chat-intro img { width: 40px; }
+  .chat-intro h2 { margin-top: 12px; }
+  .chat-intro p, .chat-start { font-size: 14px; }
+  .chat .ask { padding: 14px 12px 9px; }
+  .starting .ask textarea, .message > p { font-size: 16px; }
+  .ask-tools { gap: 10px; }
+  .ask-tools button[type=button] { font-size: 12px; gap: 4px; }
+  .chat-start { margin-top: 24px; }
+  .chat-start button { gap: 9px; padding: 12px 0; }
+  .message[data-user=true] > p { font-size: 23px; }
+  .stream { padding-top: 20px; }
+}
+@media (max-width: 365px) {
+  .ask-tools button[type=button] svg { display: none; }
+}
+@media (max-height: 690px) and (max-width: 600px) {
+  .conversation.starting { padding-block: 16px; }
+  .chat-intro { margin-bottom: 16px; }
+  .chat-intro img { display: none; }
+  .chat-start { margin-top: 16px; }
+}
+@media (max-height: 540px) {
+  .chat-intro img, .conversation > small { display: none; }
+  .conversation { padding-bottom: 6px; }
+  .ask textarea { min-height: 1.6em; }
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ArrowDownWideNarrow, Menu, Search, X, Network, SlidersHorizontal } from "lucide-react";
+import { ArrowDownWideNarrow, Menu, MessagesSquare, Search, X, Network, SlidersHorizontal } from "lucide-react";
 import { Brand, ThemeButton } from "../components/Brand";
 import Sidebar from "../components/Sidebar";
 import ImportText from "../components/ImportText";
@@ -17,16 +17,16 @@ export default function Notes() {
   const location = useLocation();
   const [notes, setNotes] = useState([]);
   const [status, setStatus] = useState("loading");
-  const [active, setActive] = useState(() => new URLSearchParams(location.search).get("view") === "graph" ? "graph" : "all");
+  const [active, setActive] = useState(() => new URLSearchParams(location.search).get("view") === "graph" ? "graph" : "chat");
   const [search, setSearch] = useState("");
   const [oldest, setOldest] = useState(false);
   const menu = useRef(null);
   const editor = useRef(null);
   const finder = useRef(null);
-  const [chat, setChat] = useState(false);
   const [filter, setFilter] = useState("all");
   const [focus, setFocus] = useState(() => location.state?.pathLabels ? { labels: location.state.pathLabels } : null);
   const [syncIssue, setSyncIssue] = useState(false);
+  const chat = active === "chat";
   const graph = active === "graph";
 
   useEffect(() => {
@@ -67,10 +67,6 @@ export default function Notes() {
 
   const select = useCallback((id) => {
     menu.current.close();
-    if (id === "chat") {
-      setChat(open => !open);
-      return;
-    }
     setFocus(null);
     setFilter("all");
     setActive(id);
@@ -81,11 +77,9 @@ export default function Notes() {
   function explore(from, to) {
     select("graph");
     setFocus({ from, to });
-    if (window.matchMedia("(max-width: 1150px)").matches) setChat(false);
   }
 
   const write = useCallback(() => {
-    setChat(false);
     select("all");
     requestAnimationFrame(() => editor.current?.focus());
   }, [select]);
@@ -93,7 +87,6 @@ export default function Notes() {
   useEffect(() => {
     function shortcut(event) {
       if (document.querySelector("dialog[open]")) return;
-      if (event.key === "Escape") setChat(false);
       if (event.metaKey || event.ctrlKey || event.altKey ||
           event.target.closest("input, textarea, select, [contenteditable]")) return;
       if (event.key === "n") {
@@ -101,19 +94,19 @@ export default function Notes() {
         write();
       } else if (event.key === "/") {
         event.preventDefault();
-        setChat(false);
+        if (chat) select("all");
         requestAnimationFrame(() => finder.current?.focus());
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [write]);
+  }, [chat, select, write]);
 
   async function handleAdd(content, requestId, imported) {
     const saved = await postNote(content, requestId, imported);
     setFilter(imported ? "files" : "all");
     setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
-    setActive((current) => !imported && current === "graph" ? current : "all");
+    setActive((current) => !imported && (current === "graph" || current === "chat") ? current : "all");
     setSearch("");
     setOldest(false);
   }
@@ -139,7 +132,7 @@ export default function Notes() {
     atom.entities.map(entity => entity.type + ":" + entity.key))));
   const memories = indexed.reduce((total, note) => total + note.aiResult.atoms.length, 0);
   const visible = notes.filter((note) => {
-    if (!graph && active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
+    if (!graph && !chat && active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
     if (!graph && filter !== "all") {
       if (filter === "files" && !note.imported) return false;
       if (filter === "working" && !["pending", "processing"].includes(note.processingStatus)) return false;
@@ -149,11 +142,18 @@ export default function Notes() {
     return !query || fields.join(" ").toLowerCase().includes(query);
   });
   if (oldest) visible.reverse();
-  const sidebar = { active, chat, notes, onSelect: select, onWrite: write };
-
+  const sidebar = { active, notes, onSelect: select, onWrite: write };
+  const navigation = (
+    <>
+      <button className="icon-button open-menu" aria-label="Open menu" onClick={() => menu.current.showModal()}>
+        <Menu />
+      </button>
+      <Brand />
+    </>
+  );
 
   return (
-    <div className="workspace" data-chat={chat}>
+    <div className="workspace">
       <Sidebar {...sidebar} />
       <dialog ref={menu} aria-label="Navigation" onClick={(e) => {
         if (e.target === menu.current) menu.current.close();
@@ -162,11 +162,8 @@ export default function Notes() {
       </dialog>
 
       <main className="notebook">
-        <div className="topline">
-          <button className="icon-button open-menu" aria-label="Open menu" onClick={() => menu.current.showModal()}>
-            <Menu />
-          </button>
-          <Brand />
+        {!chat && <div className="topline">
+          {navigation}
           <div className="searchbox">
             <Search />
             <input ref={finder} value={search} aria-label="Search notes" placeholder="Search notes, files and entities…"
@@ -177,15 +174,22 @@ export default function Notes() {
             </button> : <kbd>/</kbd>}
           </div>
           <div className="utilities">
+            <button className="icon-button return-chat" aria-label="Ask notes" onClick={() => select("chat")}>
+              <MessagesSquare />
+            </button>
             <ImportText count={notes.length} onAdd={handleAdd} />
             <ThemeButton />
           </div>
-        </div>
+        </div>}
 
         {syncIssue && <p role="status">Indexing updates interrupted. Reconnecting…</p>}
         {status === "error" && <p role="alert">Couldn’t load your notes.{" "}
           <button className="link" onClick={() => setStatus("loading")}>Try again</button>
         </p>}
+        <ChatView active={chat} notes={notes} status={status} indexed={indexed.length} entityCount={entities.size}
+          onSelect={select} onExplore={explore} onWrite={write}>
+          {chat && navigation}
+        </ChatView>
         {graph && status !== "error" && (
           <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
             {status === "loading" ? <p role="status">Loading your notes…</p> : (
@@ -194,7 +198,7 @@ export default function Notes() {
             )}
           </React.Suspense>
         )}
-        <section className="library" hidden={graph}>
+        <section className="library" hidden={graph || chat}>
           <header>
             <h1>{TYPE_META[active]?.label || "All notes"}<span>.</span></h1>
             <button className="btn-ghost graph-shortcut" onClick={() => select("graph")}><Network />View graph</button>
@@ -236,7 +240,6 @@ export default function Notes() {
           ))}
         </section>
       </main>
-      <ChatView onExplore={explore} active={chat} notes={notes} onWrite={write} onClose={() => setChat(false)} />
     </div>
   );
 }
