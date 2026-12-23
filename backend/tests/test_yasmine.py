@@ -1,0 +1,139 @@
+"""Offline checks for the single-configuration benchmark."""
+from collections import Counter
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import Mock
+import uuid
+
+import httpx
+import pytest
+
+from benchmarks import review
+from benchmarks.evaluators.grounding import grounding_scores
+from benchmarks.evaluators.ingestion import GOLD
+from benchmarks.evaluators.judge import Answer, answer_scores, judge_model
+from benchmarks.evaluators.retrieval import retrieval_scores
+from benchmarks.langsmith_export import trace
+from benchmarks.stack import NOTES, QUESTIONS, authenticated_post
+from benchmarks.summary import charges, percentiles, summarize
+
+
+def test_notebook_and_questions():
+    ids = {n["id"] for n in NOTES}
+    assert len(ids) == len(NOTES) == len({n["content"] for n in NOTES}) == 300
+    assert all(1 <= len(n["content"]) <= 800 for n in NOTES)
+    assert Counter(date.fromisoformat(n["date"]).month for n in NOTES) == {i:25 for i in range(1,13)}
+    assert len({g["id"] for g in GOLD}) == len(GOLD) == 30
+    assert all(g["id"] in ids and g["facts"] for g in GOLD)
+    assert len({q["id"] for q in QUESTIONS}) == len({q["question"] for q in QUESTIONS}) == len(QUESTIONS) == 100
+    assert Counter(q["split"] for q in QUESTIONS) == {"test":80, "calibration":20}
+    assert {q["category"] for q in review.CALIBRATION} == {q["category"] for q in QUESTIONS}
+    assert len(review.AUDIT) == 10 and all(q["split"] == "test" for q in review.AUDIT)
+    for q in QUESTIONS:
+        assert all(g and set(g) <= (ids | {"message"}) for g in q["required_source_groups"])
+        assert q["required_source_groups"] or q["expected_status"] == "insufficient"
+
+
+def test_group_recall_accepts_alternatives_and_excludes_message():
+    q = {"required_source_groups":[["a", "b"], ["c"], ["message"]]}
+    row = dict(ranked=["d", "a", "b"], candidates=["a", "c"], vector=["a"], graph=["c"])
+    scores = retrieval_scores(q, row)
+    assert scores["recall_at_10"] == scores["mrr_at_10"] == .5
+    assert scores["complete_evidence"] == 0 and scores["candidate_recall"] == 1
+    assert retrieval_scores({"required_source_groups":[["message"]]}, row) == {}
+
+
+def test_citation_fidelity_and_status():
+    q = dict(question="I prefer coffee. What do I like?", expected_status="supported",
+             required_source_groups=[["a"], ["message"]])
+    row = dict(sources=[dict(id="message", evidence="I prefer coffee."),
+                        dict(id="a", evidence="coffee", revision=1)], status="supported", ranked=["a"])
+    for revision, evidence, expected in [(1,"coffee",1), (2,"coffee",0), (1,"tea",0)]:
+        row["sources"][1].update(revision=revision, evidence=evidence)
+        scores = grounding_scores(q, row, {"a":"coffee"})
+        assert scores["citation_validity"] == expected
+        assert scores["citation_coverage"] == (1+expected)/2
+    scores = grounding_scores(dict(q, expected_status="insufficient"),
+                              dict(row, status="insufficient", sources=[]), {})
+    assert scores == {"status_accuracy":1, "correct_abstention":1}
+
+
+def test_weight_normalization_and_judge_validation(monkeypatch):
+    monkeypatch.setenv("WIRO_MODEL", "same/model")
+    monkeypatch.setenv("WIRO_JUDGE_MODEL", "same/other")
+    with pytest.raises(ValueError):
+        judge_model()
+    v = Answer(correctness=4, groundedness=0, completeness=None, relevance=4, reasoning_quality=None,
+               uncertainty_handling=None, unsupported_claims=["invented"], missing_facts=[],
+               relevant_note_ids=["a"], critical_failures=["fabricated"], explanation="unsupported")
+    scores = answer_scores(v, ["a", "b"])
+    assert scores["weighted_quality"] == pytest.approx(35/65)
+    assert scores["critical_failure"] == scores["unsupported_answer"] == 1
+    assert scores["judged_precision_at_10"] == .5
+    with pytest.raises(ValueError):
+        answer_scores(v, ["b"])
+    with pytest.raises(ValueError):
+        answer_scores(v.model_copy(update={"correctness":5}), ["a"])
+
+
+def test_auth_refresh_stays_on_disposable_user():
+    client = Mock()
+    req = httpx.Request("POST","http://testserver/login")
+    client.post.side_effect = [httpx.Response(401), httpx.Response(200, request=req, json={
+        "access_token":"new", "user_id":2}), httpx.Response(200)]
+    headers = {}
+    assert authenticated_post(client, (2,headers,{}), "/chat", {}).is_success
+    assert headers == {"Authorization":"Bearer new"}
+
+
+def test_no_heldout_before_human_review(tmp_path, monkeypatch):
+    monkeypatch.setattr(review, "OUT", tmp_path)
+    monkeypatch.setattr(review, "configuration", lambda: {"test":"example"})
+    with pytest.raises(RuntimeError):
+        review.check_configuration("test")
+    with pytest.raises(FileNotFoundError):
+        review.freeze()
+    for split in ["calibration","extraction"]:
+        path = review.review_path(split)
+        (tmp_path/split).mkdir()
+        path.write_text("id,human_pass,critical_failure\n" + "".join(
+            f"{item['id']},,\n" for item in review.SAMPLES[split]))
+        with pytest.raises(ValueError):
+            review.human_scores(split)
+        path.write_text(path.read_text().replace(",,",",1,0"))
+        for item in review.SAMPLES[split]:
+            (tmp_path/split/(item["id"]+".json")).write_text('{"verdict":{}}')
+    review.freeze()
+    review.check_configuration("test")
+    path.write_text(path.read_text().replace(",1,0",",0,1"))
+    with pytest.raises(RuntimeError):
+        review.check_configuration("test")
+
+
+def test_costs_and_missing_results(tmp_path, monkeypatch):
+    monkeypatch.setattr(review, "OUT", tmp_path)
+    bill = charges([dict(model="voyage-4", total_tokens=1000), dict(model="wiro", cost=".1"),
+                    dict(model="unknown", total_tokens=100)])
+    assert bill["estimated_usd"] == .00006 and bill["reported_usd"] == .1 and bill["unpriced_calls"] == 1
+    assert percentiles([1,2,3,4]) == dict(p50=2.5, p95=4)
+    s = summarize("calibration", review.CALIBRATION, [], [], [])
+    assert s["targets"]["correctness"]["passed"] is None and s["judged"] == 0
+
+
+def test_export_uses_measured_times_and_refuses_control_data():
+    row = dict(id="Q007", started="2025-01-01T00:00:00+00:00", seconds=4,
+               scores={"isolation_violation":0}, verdict={}, http=200,
+               sources=[], ranked=[], answer="no", status="insufficient",
+               spans=[dict(name="retrieve", offset=.1, seconds=2),
+                      dict(name="vector", offset=.2, seconds=.5)], candidates=[], vector=[])
+    client = Mock()
+    item = SimpleNamespace(inputs={"question":"test"}, metadata={}, id=uuid.uuid4())
+    project = SimpleNamespace(id=uuid.uuid4(), name="synthetic")
+    root = trace(client, project, item, row)
+    root.post(exclude_child_runs=False)
+    assert client.create_run.call_count == 3
+    assert (root.end_time-root.start_time).total_seconds() == 4
+    assert root.child_runs[0].child_runs[0].name == "vector"
+    row["scores"]["isolation_violation"] = 1
+    with pytest.raises(ValueError):
+        trace(client, project, item, row)
