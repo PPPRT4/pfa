@@ -143,10 +143,15 @@ export default function Benchmark() {
         {group === "retrieval" ? <Retrieval /> : <Graded key={group} graph={group === "graph"} />}
         <details className="method">
           <summary>How we measured it</summary>
-          <p>These saved runs used one fictional year of English notes. All {indexing.target} notes were indexed with {indexing.retries} retries. The 80 held-out prompts tested retrieval, while 20 calibration questions and 6 controlled graph questions received graded answers. The groups have different scoring rules and no combined accuracy score.</p>
-          <p>Voyage {models.embedding} provided embeddings. We searched up to {models.vector_k} vector hits and {models.graph_k} graph hits, then used {models.reranker} to keep {models.rerank_k} notes. Each required fact could have multiple acceptable sources. Recall gives partial credit for finding some facts.</p>
-          <p>Wiro served {models.answer} for answers and {models.judge} as judge. Code checked citations against the original text. The judge scored correctness and grounding against references and evidence. Human review is pending. Response times exclude grading and browser overhead.</p>
-          <p>Graph recovery used the earlier v2 pipeline and scoring rubric. The v3 runs measured calibration and natural retrieval. The download includes all graded examples and anonymous retrieval scores in run order.</p>
+          <dl>
+            <dt>Retrieval</dt>
+            <dd>How much of the evidence appeared in the top {models.rerank_k} notes?</dd>
+            <dt>Answer quality</dt>
+            <dd>Did the answer match the reference, and did the cited notes support it?</dd>
+            <dt>Graph recovery</dt>
+            <dd>Could the graph find a note we deliberately hid from vector search?</dd>
+          </dl>
+          <p>Each test has its own score. An AI judge graded the answers. Human review is pending.</p>
         </details>
       </main>
     </div>
