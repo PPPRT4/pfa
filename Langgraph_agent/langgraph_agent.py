@@ -7,6 +7,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
 
+from ai.notes_ai import rerank
 from ai.providers import complete
 
 NO_EVIDENCE = "I couldn't find enough information in your notes or message to answer that."
@@ -96,6 +97,10 @@ def retrieve(state, *, lookup):
     return {"docs": lookup(state["user_id"], [state["query"]])}
 
 
+def rank(state):
+    return {"docs": rerank(state["query"], state["docs"])}
+
+
 def answer(state):
     return {"answer": grounded_answer(state["query"], state["docs"])}
 
@@ -105,9 +110,11 @@ def build_graph(lookup=None):
         from backend.retrieval import retrieve as lookup
     graph = StateGraph(GraphState)
     graph.add_node("retrieve", partial(retrieve, lookup=lookup))
+    graph.add_node("rerank", rank)
     graph.add_node("answer", answer)
     graph.add_edge(START, "retrieve")
-    graph.add_edge("retrieve", "answer")
+    graph.add_edge("retrieve", "rerank")
+    graph.add_edge("rerank", "answer")
     graph.add_edge("answer", END)
 
     return graph.compile()

@@ -67,3 +67,17 @@ def test_direct_entity_matching_preserves_types_and_word_boundaries(monkeypatch)
     run.return_value.data.return_value = rows
     assert neo4j.match_entities(7, "MOM’s chart, New   York and C++?") == [rows[0], rows[1], rows[3]]
     assert run.call_args.kwargs["uid"] == 7
+
+
+def test_graph_only_offers_reranked_text_to_wiro(voyage, monkeypatch):
+    from Langgraph_agent import langgraph_agent as agent
+    voyage.return_value.raise_for_status.return_value.json.return_value = {
+        "data": [{"index": i} for i in range(11, 1, -1)]}
+    select = Mock(return_value=agent.Selection(matches=[]))
+    monkeypatch.setattr(agent, "complete", select)
+    result = agent.build_graph(lambda uid, qs: NOTES).invoke({"user_id": 1, "query": "test?"})
+    assert result["docs"] == list(reversed(NOTES[2:]))
+    assert "source 11" in select.call_args.args[0]
+    assert "source 0" not in select.call_args.args[0]
+    select.assert_called_once()
+    voyage.assert_called_once()
