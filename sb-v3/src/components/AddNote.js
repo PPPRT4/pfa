@@ -3,43 +3,58 @@ import React, { useState, useRef } from "react";
 const CHIPS = ["Idea", "Bug", "Reminder", "Task", "Research"];
 const CHAR_LIMIT = 800;
 
-export default function AddNote({ onAdd }) {
-  const [text,     setText]    = useState("");
+export function draftKeyFor(noteId) {
+  const key = "sb_draft:" + sessionStorage.getItem("sb_user_id");
+  return noteId ? key + ":" + noteId : key;
+}
+
+export default function AddNote({ onAdd, note, onCancel }) {
+  const draftKey = draftKeyFor(note?.id);
+  const [draft, setDraft] = useState(() => JSON.parse(sessionStorage.getItem(draftKey) || "null"));
+  const text = draft?.text ?? note?.content ?? "";
+  const submitting = useRef(false);
   const [active,   setActive]  = useState(null);
   const [loading,  setLoading] = useState(false);
-  const [toast,    setToast]   = useState(null); // { type, msg }
   const [error,    setError]   = useState("");
   const taRef = useRef(null);
 
   const charOver = text.length > CHAR_LIMIT;
 
+  const changeText = (value) => {
+    const next = { text: value, id: crypto.randomUUID() };
+    sessionStorage.setItem(draftKey, JSON.stringify(next));
+    setDraft(next);
+    setError("");
+  };
+
   const selectChip = (chip) => {
     setActive(chip);
-    setText(chip + ": ");
+    changeText(chip + ": " + text.replace(/^(Idea|Bug|Reminder|Task|Research): /, ""));
     taRef.current?.focus();
-    setError("");
   };
 
   const handleSubmit = async (ev) => {
-    ev?.preventDefault();
+    ev.preventDefault();
+    if (submitting.current || !draft) return;
     if (!text.trim()) { setError("Please write something before adding a note."); return; }
-    if (charOver)     { setError(`Maximum ${CHAR_LIMIT} characters.`); return; }
-    setError("");
+    if (charOver) { setError(`Maximum ${CHAR_LIMIT} characters.`); return; }
+    submitting.current = true;
     setLoading(true);
-    const apiStatus = await onAdd(text.trim());
-    setText(""); setActive(null);
-    setLoading(false);
-    showToast(
-      apiStatus === "success" ? "success" : "warning",
-      apiStatus === "success"
-        ? "Note added and synced to server!"
-        : "Could not save note — server unreachable.",
-    );
-  };
-
-  const showToast = (type, msg) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 5000);
+    setError("");
+    try {
+      await onAdd(text.trim(), draft.id);
+      // A different draft may have been started while this request was pending.
+      if (JSON.parse(sessionStorage.getItem(draftKey) || "null")?.id === draft.id) {
+        sessionStorage.removeItem(draftKey);
+        setDraft(null);
+        setActive(null);
+      }
+    } catch {
+      setError("Save not confirmed. Your draft is still here. Try again.");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
   };
 
   const charsLeft = CHAR_LIMIT - text.length;
@@ -55,26 +70,6 @@ export default function AddNote({ onAdd }) {
         </p>
       </div>
 
-      {/* Toast */}
-      {toast && (
-        <div className={`toast mb-5 animate-fade-up ${
-          toast.type === "success" ? "toast-success" : "toast-warning"
-        }`}>
-          {toast.type === "success" ? (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.25" />
-              <path d="M4.5 7l2 2 3-3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          ) : (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1.5L1 12.5h12z" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M7 6v3M7 10.5v.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-            </svg>
-          )}
-          {toast.msg}
-        </div>
-      )}
-
       {/* Main input card */}
       <div className="card p-5 mb-5">
 
@@ -83,6 +78,7 @@ export default function AddNote({ onAdd }) {
           {CHIPS.map((chip) => (
             <button
               key={chip}
+              disabled={loading}
               type="button"
               onClick={() => selectChip(chip)}
               className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-150 ${
@@ -99,10 +95,11 @@ export default function AddNote({ onAdd }) {
         {/* Textarea */}
         <textarea
           ref={taRef}
+          disabled={loading}
           value={text}
           rows={6}
-          onChange={(e) => { setText(e.target.value); if (error) setError(""); }}
-          onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleSubmit(); }}
+          onChange={(e) => changeText(e.target.value)}
+          onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleSubmit(e); }}
           placeholder="What's on your mind? An idea, a bug, a task, a reminder…"
           className={`field-area ${charOver ? "error" : ""}`}
         />
@@ -132,7 +129,7 @@ export default function AddNote({ onAdd }) {
         <div className="flex items-center gap-3 mt-4">
           <button
             onClick={handleSubmit}
-            disabled={loading || !text.trim() || charOver}
+            disabled={loading || !draft || !text.trim() || charOver}
             className="btn-primary flex-1 py-2.5"
           >
             {loading ? (
@@ -141,7 +138,7 @@ export default function AddNote({ onAdd }) {
                   <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="2"
                     strokeDasharray="20" strokeDashoffset="8" />
                 </svg>
-                Adding…
+                Saving…
               </>
             ) : (
               <>
@@ -149,16 +146,21 @@ export default function AddNote({ onAdd }) {
                   <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.25" />
                   <path d="M7 4.5v5M4.5 7h5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
                 </svg>
-                Add to Second Brain
+                {note ? "Save changes" : "Add to Second Brain"}
               </>
             )}
           </button>
-          <span className="text-xs text-ink-600">⌘↵</span>
+          {note ? (
+            <button className="btn-ghost" disabled={loading} onClick={() => {
+              sessionStorage.removeItem(draftKey);
+              onCancel();
+            }}>Cancel</button>
+          ) : <span className="text-xs text-ink-600">⌘↵</span>}
         </div>
       </div>
 
       {/* Info tiles */}
-      <div className="grid grid-cols-3 gap-3">
+      {!note && <div className="grid grid-cols-3 gap-3">
         {[
           { icon: "🧠", title: "Any format",    body: "Ideas, bugs, tasks — anything goes." },
           { icon: "⚡", title: "Auto-classified", body: "Backend detects type & keywords." },
@@ -170,7 +172,7 @@ export default function AddNote({ onAdd }) {
             <p className="text-xs text-ink-500 mt-1 leading-relaxed">{body}</p>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

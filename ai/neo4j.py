@@ -1,5 +1,4 @@
 import os
-import re
 from functools import lru_cache
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
@@ -28,109 +27,73 @@ def get_driver():
 
 
 def safe_rel_type(rel: str) -> str:
-    rel = (rel or "").upper().strip()
+    rel = str(rel or "").upper().strip()
     return rel if rel in ALLOWED_RELATIONS else "RELATED_TO"
 
 
-def save_to_neo4j(note_id: str, payload: dict):
-    driver = get_driver()
+def _replace_note(tx, user_id, note_id, payload):
+    # Remove only facts contributed by this note. Other notes can share entities.
+    params = {"uid": user_id, "id": str(note_id)}
+    tx.run("""
+        MATCH (:Entity {user_id: $uid})-[r {note_id: $id}]->(:Entity)
+        DELETE r
+    """, **params).consume()
+    tx.run("""
+        MATCH (n:Note {user_id: $uid, id: $id})
+        OPTIONAL MATCH (n)-[:MENTIONS]->(e:Entity {user_id: $uid})
+        WITH n, collect(e) AS entities
+        DETACH DELETE n
+        WITH entities UNWIND entities AS e
+        WITH e WHERE NOT (e)--()
+        DELETE e
+    """, **params).consume()
+    if payload is None:
+        return
 
-    title = payload.get("title", "Untitled")
-    text = payload.get("atomic_note", "")
-    topic = payload.get("topic", "Idea")
-
-    entities = payload.get("entities", []) or []
-    relations = payload.get("relations", []) or []
-
-    with driver.session() as session:
-
-        # NOTE NODE
-        session.run(
-            """
-            MERGE (n:Note {id: $id})
-            SET n.title = $title,
-                n.text = $text,
-                n.topic = $topic
-            """,
-            id=str(note_id),
-            title=title,
-            text=text,
-            topic=topic,
-        )
-
-        # ENTITIES
-        for e in entities:
-            session.run(
-                """
-                MERGE (ent:Entity {name: $name})
-                WITH ent
-                MATCH (n:Note {id: $id})
-                MERGE (n)-[:MENTIONS]->(ent)
-                """,
-                name=str(e),
-                id=str(note_id),
-            )
-
-        # RELATIONS
-        for r in relations:
-            if not isinstance(r, dict):
-                continue
-
-            src = r.get("source")
-            dst = r.get("target")
-            rel = safe_rel_type(r.get("type"))
-
-            if not src or not dst:
-                continue
-
-            session.run(
-                f"""
-                MATCH (a:Entity {{name: $src}})
-                MATCH (b:Entity {{name: $dst}})
-                MERGE (a)-[:{rel}]->(b)
-                """,
-                src=str(src),
-                dst=str(dst),
-            )
+    entities = {str(e) for e in payload["entities"] if e}
+    relations = [r for r in payload["relations"] if isinstance(r, dict)
+                 and r.get("source") and r.get("target")]
+    for relation in relations:
+        entities.update([str(relation["source"]), str(relation["target"])])
+    tx.run("""
+        CREATE (n:Note {user_id: $uid, id: $id, title: $title, text: $text, topic: $topic})
+        WITH n UNWIND $entities AS name
+        MERGE (e:Entity {user_id: $uid, name: name})
+        MERGE (n)-[:MENTIONS]->(e)
+    """, **params, title=payload["title"], text=payload["atomic_note"],
+        topic=payload["topic"], entities=sorted(entities)).consume()
+    for relation in relations:
+        kind = safe_rel_type(relation.get("type"))
+        tx.run(f"""
+            MATCH (a:Entity {{user_id: $uid, name: $source}})
+            MATCH (b:Entity {{user_id: $uid, name: $target}})
+            MERGE (a)-[:{kind} {{note_id: $id}}]->(b)
+        """, **params, source=str(relation["source"]), target=str(relation["target"])).consume()
 
 
+def replace_note(user_id: int, note_id: int, payload: dict | None):
+    with get_driver().session() as session:
+        session.execute_write(_replace_note, user_id, note_id, payload)
 
-def search_graph(query: str, limit: int = 5):
-    """
-    Simple graph search:
-    - matches notes by title
-    - matches entities by name
-    - returns connected context
-    """
 
-    driver = get_driver()
-
+def search_graph(query: str, limit: int = 5, *, user_id=None):
     cypher = """
     MATCH (n:Note)
-    WHERE toLower(n.title) CONTAINS toLower($q)
-       OR toLower(n.text) CONTAINS toLower($q)
-
+    WHERE (n.user_id = $uid OR ($uid IS NULL AND n.user_id IS NULL))
+      AND (toLower(n.title) CONTAINS toLower($q)
+        OR toLower(n.text) CONTAINS toLower($q))
     OPTIONAL MATCH (n)-[:MENTIONS]->(e:Entity)
-    OPTIONAL MATCH (e)-[r]->(e2:Entity)
-
-    RETURN n.title AS title,
-           n.text AS text,
+    OPTIONAL MATCH (e)-[r]->(:Entity)
+    WHERE r.note_id = n.id
+    RETURN n.title AS title, n.text AS text,
            collect(DISTINCT e.name) AS entities,
            collect(DISTINCT type(r)) AS relations
     LIMIT $limit
     """
-
-    with driver.session() as session:
-        result = session.run(cypher, q=query, limit=limit)
-
-        docs = []
-        for record in result:
-            text = f"""
-Title: {record["title"]}
-Text: {record["text"]}
-Entities: {record["entities"]}
-Relations: {record["relations"]}
-"""
-            docs.append(text.strip())
-
-        return docs
+    with get_driver().session() as session:
+        result = session.run(cypher, uid=user_id, q=query, limit=limit)
+        return [
+            f"Title: {r['title']}\nText: {r['text']}\n"
+            f"Entities: {r['entities']}\nRelations: {r['relations']}"
+            for r in result
+        ]

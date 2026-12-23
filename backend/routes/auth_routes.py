@@ -1,4 +1,5 @@
-from fastapi import  APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 try:
@@ -14,15 +15,9 @@ except ImportError:
 
 router = APIRouter()
 
+
 @router.post("/register")
 def register(user: UserCreate, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(
-        (User.email == user.email) 
-    ).first()
-
-    if existing_user:
-        raise HTTPException(status_code=400, detail="User already exists")
-
     new_user = User(
         username=user.username,
         email=user.email,
@@ -30,10 +25,15 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     )
 
     db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered")
 
     return {"message": "User created successfully"}
+
+
 @router.post("/login")
 def login(user: UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.email == user.email).first()
@@ -51,5 +51,7 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
 
     return {
         "access_token": access_token,
-        "token_type": "bearer"
+        "token_type": "bearer",
+        "username": db_user.username,
+        "user_id": db_user.id,
     }

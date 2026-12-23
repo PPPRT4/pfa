@@ -1,3 +1,4 @@
+import { signOut } from "../utils/api";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { TYPE_META } from "../utils/classifier";
@@ -41,7 +42,7 @@ export default function Sidebar({ active, onNav, notes, chatCount, mobileOpen, o
   const username = sessionStorage.getItem("sb_user") || "User";
 
   const handleLogout = () => {
-    sessionStorage.removeItem("sb_user");
+    signOut();
     navigate("/");
   };
 

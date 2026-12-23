@@ -13,3 +13,6 @@ sentence-transformers
 chromadb
 torch
 neo4j==5.28.2
+langgraph
+langchain-groq
+groq

@@ -1,98 +1,51 @@
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8000";
-const TIMEOUT  = 3000; // ms
 
-const TYPE_MAP = {
-  task: "Task",
-  reminder: "Reminder",
-  idea: "Idea",
-  resource: "Research",
-  bug: "Bug",
-  other: "Idea",
-};
-
-function normalizeType(type) {
-  if (!type) return null;
-  const key = String(type).toLowerCase();
-  return TYPE_MAP[key] || type;
+export function signOut() {
+  ["sb_token", "sb_user", "sb_user_id", "sb_notes"].forEach((key) => sessionStorage.removeItem(key));
 }
 
-function mapBackendNote(note) {
-  if (!note || typeof note !== "object") return null;
+export async function request(path, method = "GET", body, authenticated = true) {
+  const token = authenticated && sessionStorage.getItem("sb_token");
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  if (note.aiResult) {
-    return {
-      ...note,
-      aiLoading: false,
-      apiStatus: note.apiStatus || "success",
-      aiResult: {
-        ...note.aiResult,
-        type: normalizeType(note.aiResult.type),
-      },
-    };
-  }
-
-  const type = normalizeType(note.topic);
-  return {
-    id: note.id,
-    content: note.content || "",
-    createdAt: note.createdAt || note.created_at || new Date().toISOString(),
-    apiStatus: "success",
-    aiLoading: false,
-    aiResult: type
-      ? { type, summary: note.content || "", keywords: [] }
-      : null,
-  };
-}
-
-async function fetchJson(path, options = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT);
-
+  const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-      signal: controller.signal,
+    const response = await fetch(API_BASE + path, {
+      method, headers, body: JSON.stringify(body), signal: controller.signal,
     });
-
-    const data = await res.json().catch(() => null);
-    return { ok: res.ok, status: res.status, data };
+    if (response.status === 401 && token && token === sessionStorage.getItem("sb_token")) {
+      signOut();
+      window.location.replace("/");
+    }
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail : "Please check your input and try again.");
+    }
+    return data;
   } finally {
     clearTimeout(timer);
   }
 }
 
-/**
- * GET /notes
- * Returns an array of notes (or null on failure)
- */
-export async function getNotes() {
-  try {
-    const { ok, data } = await fetchJson("/notes", { method: "GET" });
-    return ok && Array.isArray(data)
-      ? data.map(mapBackendNote).filter(Boolean)
-      : null;
-  } catch {
-    return null;
+export async function signIn(email, password, username) {
+  if (username) {
+    await request("/register", "POST", { username, email, password }, false);
   }
+  const user = await request("/login", "POST", { email, password }, false);
+  sessionStorage.setItem("sb_token", user.access_token);
+  sessionStorage.setItem("sb_user", user.username);
+  sessionStorage.setItem("sb_user_id", user.user_id);
 }
 
-/**
- * POST /add-note
- * Returns "success" | "error"
- */
-export async function postNote(content) {
-  try {
-    const { ok, data } = await fetchJson("/add-note", {
-      method: "POST",
-      body: JSON.stringify({ content }),
-    });
-    const note = ok ? mapBackendNote(data?.data) : null;
-    return ok ? { status: "success", note } : { status: "error" };
-  } catch {
-    return { status: "error" };
-  }
+export const getNotes = () => request("/notes");
+
+export async function postNote(content, requestId) {
+  const result = await request("/add-note", "POST", { content, request_id: requestId });
+  if (!result.data?.id) throw new Error("Save was not confirmed");
+  return result.data;
 }
+
+export const updateNote = (id, content) => request(`/notes/${id}`, "PUT", { content });
+export const deleteNote = (id) => request(`/notes/${id}`, "DELETE");

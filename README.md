@@ -62,7 +62,13 @@ The system enables users to store notes, query them semantically, and retrieve c
 
 ## Setup Instructions 🛠️
 
-### 1. Start infrastructure services
+### 1. Configure and start infrastructure services
+
+For a fresh installation, copy `.env.exemple` to `.env` in the repository root. Set
+`GROQ_API_KEY` and generate a private `SECRET_KEY` with
+`python -c "import secrets; print(secrets.token_urlsafe(48))"`. Use the same values
+in `backend/.env` if that file already exists. Changing the signing key expires existing logins.
+
 Run the required databases and services:
 
 ```bash
@@ -87,6 +93,12 @@ alembic upgrade head
 uvicorn main:app --reload
 ```
 
+Migration `20261223_0002` preserves existing notes without assigning them to an
+account. They stay hidden from the application until ownership is established.
+For a verified owner, assign the note's `user_id` in PostgreSQL and save it through
+the edit form to rebuild its private indexes. The original unscoped indexes remain
+outside authenticated search.
+
 Backend will run at:
 http://localhost:8000
 
@@ -105,7 +117,8 @@ http://localhost:3000
 
 ## Environment Variables ⚙️
 
-### Backend (backend/.env)
+### Backend (.env or backend/.env)
+- SECRET_KEY (at least 32 random characters)
 - DATABASE_URL
 - POSTGRES_DB
 - POSTGRES_USER
@@ -125,22 +138,49 @@ http://localhost:3000
 
 ### Frontend (sb-v3/.env)
 - REACT_APP_API_URL
-- REACT_APP_ANTHROPIC_KEY
 
 ## API Usage Examples 🔌
 
+Register with a username, email and password (eight characters minimum) in the UI.
+For API clients, `POST /register` accepts the same three fields. Send email and password
+to `POST /login` and use the returned `access_token` as a bearer token for notes and chat.
+Tokens expire in one hour. The browser keeps drafts per account in the current tab
+until saved, explicitly discarded, or the tab is closed.
+
 ### Add a note
+
+Set `PFA_TOKEN` to your token. Reuse the same UUID when retrying an unchanged draft.
+A new UUID represents a new note.
+
 ```bash
 curl -X POST http://localhost:8000/add-note \
+  -H "Authorization: Bearer $PFA_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"content":"Read Atomic Habits this weekend"}'
+  -d '{"content":"Read Atomic Habits this weekend","request_id":"0d127487-2944-46b2-8c06-9dcb84b18ea6"}'
 ```
 
-### Semantic search
+### Synchronization
+
+PostgreSQL records edits and pending index work together. The API then updates
+ChromaDB and Neo4j. If an index is unavailable, the saved note has `apiStatus`
+set to `pending`. Deleted notes disappear from the list immediately. Their rows
+are removed once both indexes are cleared. Listing notes or requesting chat
+retries pending work for that account. Chat returns HTTP 503 if the indexes
+still need repair. No background worker is required.
+
+Use `GET /notes`, `PUT /notes/{id}` with a `content` field, `DELETE /notes/{id}`,
+and `POST /chat` with a `prompt` field. The running server exposes the schema at
+`http://localhost:8000/docs`.
+
+### Tests
+
+With the backend dependencies installed, run from the repository root.
+
 ```bash
-curl -X POST http://localhost:8000/search \
-  -H "Content-Type: application/json" \
-  -d '{"query":"habits productivity"}'
+python -m pip install pytest httpx
+python -m pytest backend/tests
+cd sb-v3
+npm test -- --watchAll=false --runInBand
 ```
 
 ### Evaluation

@@ -1,4 +1,4 @@
-from notes_ai import ajouter_note
+from notes_ai import upsert_note
 import os
 import shutil
 
@@ -27,7 +27,7 @@ if __name__ == "__main__":
     ]
 
     for note in notes_to_add:
-        ajouter_note(note["id"], note["texte"])
+        upsert_note(None, note["id"], note["texte"], "Idea")
 
     print("\n🎉 Database seeded successfully!")
     

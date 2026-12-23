@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, func
+from sqlalchemy import JSON, Column, Integer, String, DateTime, ForeignKey, UniqueConstraint, func
 
 try:
     from .database import Base
@@ -16,6 +16,13 @@ class User(Base):
 
 class Note(Base):
     __tablename__ = "notes"
+    __table_args__ = (UniqueConstraint("user_id", "request_id", name="uq_note_request"),)
+
+    # Pre-authentication notes remain unassigned until ownership is verified.
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    request_id = Column(String(36))
+    analysis = Column(JSON)
+    pending_sync = Column(String(6))
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)

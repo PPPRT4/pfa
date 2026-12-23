@@ -57,12 +57,19 @@ Rules:
         if topic not in ALLOWED_TOPICS:
             topic = "Idea"
 
+        if not isinstance(data.get("atomic_note"), str) or not data["atomic_note"].strip():
+            data["atomic_note"] = content
+        if not isinstance(data.get("entities"), list):
+            data["entities"] = []
+        if not isinstance(data.get("relations"), list):
+            data["relations"] = []
+
         return {
             "title": data.get("title", "").strip() or "Untitled",
             "topic": topic,
-            "atomic_note": data.get("atomic_note", content),
-            "entities": data.get("entities", []) or [],
-            "relations": data.get("relations", []) or []
+            "atomic_note": data["atomic_note"],
+            "entities": [e for e in data["entities"] if isinstance(e, str)],
+            "relations": data["relations"]
         }
 
     except Exception:

@@ -1,3 +1,4 @@
+import { signIn } from "../utils/api";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -73,6 +74,8 @@ function FieldGroup({ label, id, rightSlot, children, error }) {
 
 /* ── Login Page ── */
 export default function Login() {
+  const [register, setRegister] = useState(false);
+  const [email, setEmail] = useState("");
   const [username,  setUsername]  = useState("");
   const [password,  setPassword]  = useState("");
   const [showPw,    setShowPw]    = useState(false);
@@ -80,22 +83,23 @@ export default function Login() {
   const [loading,   setLoading]   = useState(false);
   const navigate = useNavigate();
 
-  const validate = () => {
-    const e = {};
-    if (!username.trim())   e.username = "Please enter your username.";
-    if (password.length < 4) e.password = "Password must be at least 4 characters.";
-    return e;
-  };
-
   const handleSubmit = async (ev) => {
     ev.preventDefault();
-    const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+    if (loading) return;
+    if (register && !username.trim()) {
+      setErrors({ username: "Enter a username." });
+      return;
+    }
     setErrors({});
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 700)); // simulate auth
-    sessionStorage.setItem("sb_user", username.trim());
-    navigate("/notes");
+    try {
+      await signIn(email.trim(), password, register ? username.trim() : null);
+      navigate("/notes", { replace: true });
+    } catch (err) {
+      setErrors({ form: err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -165,32 +169,39 @@ export default function Login() {
               Secure access
             </p>
             <h2 className="text-2xl font-semibold text-white tracking-tight mb-1.5">
-              Sign in to your brain
+              {register ? "Create your account" : "Sign in to your brain"}
             </h2>
             <p className="text-sm text-ink-400">
               Enter your credentials to access your knowledge base.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit}>
 
-            {/* Username */}
-            <FieldGroup label="Username" id="username" error={errors.username}>
-              <div className="relative">
-                <input
-                  id="username"
-                  type="text"
-                  autoComplete="username"
-                  autoFocus
-                  value={username}
-                  onChange={(e) => { setUsername(e.target.value); setErrors((p) => ({ ...p, username: "" })); }}
-                  placeholder="your_username"
-                  className={`field pr-10 ${errors.username ? "error" : ""}`}
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500">
-                  <IconUser />
-                </span>
-              </div>
+            {register && (
+              <FieldGroup label="Username" id="username" error={errors.username}>
+                <div className="relative">
+                  <input
+                    id="username"
+                    type="text"
+                    autoComplete="nickname" required maxLength={80}
+                    autoFocus
+                    value={username}
+                    onChange={(e) => { setUsername(e.target.value); setErrors((p) => ({ ...p, username: "" })); }}
+                    placeholder="your_username"
+                    className={`field pr-10 ${errors.username ? "error" : ""}`}
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500">
+                    <IconUser />
+                  </span>
+                </div>
+              </FieldGroup>
+            )}
+
+            <FieldGroup label="Email" id="email">
+              <input id="email" type="email" autoComplete="username" required
+                className="field" placeholder="you@example.com"
+                value={email} onChange={(e) => setEmail(e.target.value)} />
             </FieldGroup>
 
             {/* Password */}
@@ -198,21 +209,16 @@ export default function Login() {
               label="Password"
               id="password"
               error={errors.password}
-              rightSlot={
-                <button type="button" onClick={() => {}}
-                  className="text-xs text-ink-500 hover:text-gold-400 transition-colors">
-                  Forgot password?
-                </button>
-              }
             >
               <div className="relative">
                 <input
                   id="password"
                   type={showPw ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete={register ? "new-password" : "current-password"}
+                  required minLength={register ? 8 : 1}
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setErrors((p) => ({ ...p, password: "" })); }}
-                  placeholder="••••••••"
+                  placeholder={register ? "At least 8 characters" : "••••••••"}
                   className={`field pr-10 ${errors.password ? "error" : ""}`}
                 />
                 <button
@@ -226,14 +232,7 @@ export default function Login() {
               </div>
             </FieldGroup>
 
-            {/* Remember me */}
-            <div className="flex items-center gap-2.5 mb-6">
-              <input type="checkbox" id="remember"
-                className="w-4 h-4 rounded border-ink-600 accent-gold-400 cursor-pointer" />
-              <label htmlFor="remember" className="text-sm text-ink-400 cursor-pointer select-none">
-                Remember me for 30 days
-              </label>
-            </div>
+            {errors.form && <p role="alert" className="text-sm text-red-400 mb-4">{errors.form}</p>}
 
             {/* Submit */}
             <button
@@ -247,25 +246,24 @@ export default function Login() {
                     <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="2"
                       strokeDasharray="28" strokeDashoffset="10" />
                   </svg>
-                  Signing in…
+                  {register ? "Creating account…" : "Signing in…"}
                 </>
               ) : (
                 <>
-                  Sign in
+                  {register ? "Create account" : "Sign in"}
                   <IconArrow />
                 </>
               )}
             </button>
           </form>
 
-          {/* Demo hint */}
-          <p className="text-center text-xs text-ink-600 mt-6">
-            Demo: any username + password&nbsp;
-            <span className="text-ink-500 font-medium">≥ 4 characters</span>
-          </p>
+          <button type="button" disabled={loading}
+            className="w-full text-center text-sm text-gold-400 mt-6"
+            onClick={() => { setRegister(!register); setErrors({}); setPassword(""); }}>
+            {register ? "Already have an account? Sign in" : "New here? Create an account"}
+          </button>
         </div>
       </div>
-
     </div>
   );
 }

@@ -6,7 +6,7 @@
  * @returns {Promise<{ text: string, noteRef: string|null }>}
  */
 
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8000";
+import { request } from "./api";
 
 const STOP_WORDS = new Set([
   "the","a","an","is","in","it","to","of","and","or","i","my","me",
@@ -41,7 +41,7 @@ export function findRelevantNote(query, notes) {
 }
 
 /**
- * Call the Anthropic API.
+ * Ask the authenticated backend agent.
  */
 export async function callChatAPI(messages, notes) {
   const lastUserMsg = messages.filter((m) => m.role === "user").slice(-1)[0];
@@ -51,22 +51,7 @@ export async function callChatAPI(messages, notes) {
     return { text: "Please enter a message.", noteRef: null };
   }
 
-  const res = await fetch(`${API_BASE}/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      prompt,
-    }),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `API error ${res.status}`);
-  }
-
-  const data = await res.json();
+  const data = await request("/chat", "POST", { prompt });
   const text = data.answer ?? data.text ?? "No response received.";
 
   // Find the most relevant note to cite

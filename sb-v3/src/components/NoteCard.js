@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import AddNote, { draftKeyFor } from "./AddNote";
 import { TYPE_META } from "../utils/classifier";
 
 /* ── Skeleton loader ── */
@@ -70,9 +71,32 @@ function AIPanel({ result }) {
 }
 
 /* ── Main NoteCard ── */
-export default function NoteCard({ note, index }) {
+export default function NoteCard({ note, index, onUpdate, onDelete }) {
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
   const [open, setOpen] = useState(true);
   const meta = note.aiResult ? (TYPE_META[note.aiResult.type] || TYPE_META.Idea) : null;
+
+  if (editing) {
+    return <AddNote note={note} onCancel={() => setEditing(false)} onAdd={async (content) => {
+      await onUpdate(note.id, content);
+      setEditing(false);
+    }} />;
+  }
+
+  const remove = async () => {
+    if (deleting || !window.confirm("Delete this note and its draft?")) return;
+    const draftKey = draftKeyFor(note.id);
+    setDeleting(true);
+    try {
+      await onDelete(note.id);
+      sessionStorage.removeItem(draftKey);
+    } catch {
+      setError("Deletion was not confirmed. Refresh to check.");
+      setDeleting(false);
+    }
+  };
 
   const timeStr = note.createdAt
     ? new Date(note.createdAt).toLocaleString([], {
@@ -126,7 +150,7 @@ export default function NoteCard({ note, index }) {
 
           {/* Server sync dot */}
           <span
-            title={note.apiStatus === "success" ? "Synced to server" : "Saved locally"}
+            title={note.apiStatus === "success" ? "Synced to server" : "Saved. Search indexing pending"}
             className={`w-2 h-2 rounded-full flex-shrink-0 ${
               note.apiStatus === "success" ? "bg-emerald-500" : "bg-amber-500"
             }`}
@@ -147,23 +171,30 @@ export default function NoteCard({ note, index }) {
       {/* Body — collapsible */}
       <div
         className={`overflow-hidden transition-all duration-300
-                    ${open ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0"}`}
+                    ${open ? "opacity-100" : "hidden"}`}
       >
         <div className="px-4 pb-4 border-t border-ink-700 pt-3">
           <p className="text-sm text-ink-300 leading-relaxed whitespace-pre-wrap">
             {note.content}
           </p>
 
-          {note.apiStatus === "error" && (
+          {note.apiStatus === "pending" && (
             <p className="mt-2 text-xs text-amber-500 flex items-center gap-1.5">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path d="M6 1.5L1 10.5h10z" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M6 5v2.5M6 9v.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
               </svg>
-              Server unreachable — note saved locally only.
+              Saved. Search indexing will retry on refresh or chat.
             </p>
           )}
 
+          <div className="flex gap-4 text-xs mt-3">
+            <button disabled={deleting} className="text-gold-400" onClick={() => setEditing(true)}>Edit</button>
+            <button disabled={deleting} className="text-red-400" onClick={remove}>
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+          {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
           {note.aiLoading  && <AISkeleton />}
           {!note.aiLoading && note.aiResult && <AIPanel result={note.aiResult} />}
         </div>

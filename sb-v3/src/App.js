@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Notes from "./pages/Notes";
 
-const isAuth = () => Boolean(sessionStorage.getItem("sb_user"));
+const isAuth = () => Boolean(sessionStorage.getItem("sb_token"));
 
 const Private = ({ children }) =>
   isAuth() ? children : <Navigate to="/" replace />;

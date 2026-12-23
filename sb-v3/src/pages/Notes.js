@@ -5,7 +5,7 @@ import NoteCard   from "../components/NoteCard";
 import StatsPanel from "../components/StatsPanel";
 import ChatView   from "../components/ChatView";
 import { NOTE_TYPES } from "../utils/classifier";
-import { getNotes, postNote } from "../utils/api";
+import { getNotes, postNote, updateNote, deleteNote } from "../utils/api";
 
 /* ── Icons ── */
 const IconMenu = () => (
@@ -35,6 +35,8 @@ const PAGE_TITLES = { add: "New note", notes: "All notes", chat: "AI Chat" };
 ════════════════════════════════════════ */
 export default function Notes() {
   const [notes,     setNotes]     = useState([]);
+  const [deletePending, setDeletePending] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [view,      setView]      = useState("add");
   const [filter,    setFilter]    = useState("all");
   const [search,    setSearch]    = useState("");
@@ -47,30 +49,29 @@ export default function Notes() {
   useEffect(() => {
     let cancelled = false;
 
-    const load = async () => {
-      const serverNotes = await getNotes();
-      if (!cancelled && Array.isArray(serverNotes)) setNotes(serverNotes);
-    };
-
-    load();
+    getNotes().then((saved) => {
+      if (!cancelled) {
+        setNotes((current) => [...current, ...saved.filter((n) => !current.some((c) => c.id === n.id))]);
+      }
+    }).catch(() => { if (!cancelled) setLoadError(true); });
     return () => { cancelled = true; };
   }, []);
 
-  /* ── Add note handler ── */
-  const handleAdd = async (content) => {
-    const result = await postNote(content);
+  const handleAdd = async (content, requestId) => {
+    const saved = await postNote(content, requestId);
+    setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
+    setView((current) => current === "add" ? "notes" : current);
+  };
 
-    if (result.status === "success") {
-      const serverNotes = await getNotes();
-      if (Array.isArray(serverNotes)) {
-        setNotes(serverNotes);
-      } else if (result.note) {
-        setNotes((prev) => [result.note, ...prev]);
-      }
-      setView("notes");
-    }
+  const handleUpdate = async (id, content) => {
+    const updated = await updateNote(id, content);
+    setNotes((prev) => prev.map((n) => n.id === id ? updated : n));
+  };
 
-    return result.status;
+  const handleDelete = async (id) => {
+    const result = await deleteNote(id);
+    if (result.status === "pending") setDeletePending(true);
+    setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
   /* ── Filtered + searched notes ── */
@@ -160,6 +161,14 @@ export default function Notes() {
         {/* ── Page content ── */}
         <main className={`flex-1 px-5 py-6 ${view === "chat" ? "overflow-hidden flex flex-col" : "overflow-y-auto"}`}>
 
+          {loadError && <p role="alert" className="text-red-400 mb-4">
+            Couldn’t load your notes. Refresh to retry.
+          </p>}
+
+          {deletePending && <p role="status" className="text-amber-400 mb-4">
+            Note hidden. Search index cleanup will retry on refresh or chat.
+          </p>}
+
           {/* ADD VIEW */}
           {view === "add" && (
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-6 max-w-5xl mx-auto">
@@ -209,7 +218,7 @@ export default function Notes() {
               </div>
 
               {/* Empty state */}
-              {notes.length === 0 && (
+              {!loadError && notes.length === 0 && (
                 <div className="text-center py-20 card">
                   <span className="text-5xl">📭</span>
                   <h3 className="text-lg font-semibold text-white mt-4 mb-2">
@@ -235,7 +244,7 @@ export default function Notes() {
 
               <div className="space-y-3">
                 {visible.map((note, i) => (
-                  <NoteCard key={note.id} note={note} index={i} />
+                  <NoteCard key={note.id} note={note} index={i} onUpdate={handleUpdate} onDelete={handleDelete} />
                 ))}
               </div>
             </div>

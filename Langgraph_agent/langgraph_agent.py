@@ -1,7 +1,6 @@
 from langgraph.graph import StateGraph, START, END
 from ai.neo4j import search_graph
 from ai.notes_ai import chercher_notes
-from google import genai
 from typing import TypedDict, List, Optional
 from groq import Groq
 from langchain_core.tracers import LangChainTracer
@@ -33,6 +32,7 @@ def safe_generate(prompt, model="llama-3.3-70b-versatile", retries=3):
 
 
 class GraphState(TypedDict, total=False):
+    user_id: int
     query: str
     queries: List[str]
     docs: List[str]
@@ -74,8 +74,8 @@ def retrieve(state):
     vector_docs = []
     graph_docs = []
     for q in queries:
-        vector_docs.extend(chercher_notes(q))
-        graph_docs.extend(search_graph(q))
+        vector_docs.extend(chercher_notes(q, user_id=state.get("user_id")))
+        graph_docs.extend(search_graph(q, user_id=state.get("user_id")))
     return {"docs": vector_docs + graph_docs}
 
 

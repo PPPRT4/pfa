@@ -197,7 +197,7 @@ export default function ChatView({ notes, username }) {
         ...prev,
         {
           role: "assistant",
-          content: "Sorry, I couldn't reach the backend. Make sure the API server is running.",
+          content: "I couldn’t complete that request. Please try again.",
           time: new Date(),
         },
       ]);
