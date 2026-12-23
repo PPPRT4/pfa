@@ -49,3 +49,8 @@ export async function postNote(content, requestId) {
 
 export const updateNote = (id, content) => request(`/notes/${id}`, "PUT", { content });
 export const deleteNote = (id) => request(`/notes/${id}`, "DELETE");
+
+export async function askNotes(prompt) {
+  const data = await request("/chat", "POST", { prompt });
+  return data.answer || "No answer received.";
+}
