@@ -156,7 +156,7 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; font
 .actions span { margin-left: 12px; }
 
 /* Chat */
-.chat { display: flex; flex-direction: column; height: calc(100dvh - 90px); padding-bottom: 20px; }
+.chat { display: flex; flex-direction: column; }
 .chat header { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .stream { overflow: auto; flex: 1; padding-right: 10px; }
 .chat-start { margin: 10vh auto 0; max-width: 390px; }
@@ -187,7 +187,6 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; font
   .searchbox { order: 1; width: 100%; max-width: none; border-bottom: 1px solid var(--line); }
   .searchbox input { font-size: 16px; }
   .notebook header { margin: 15px 0; }
-  .chat { height: calc(100dvh - 70px); }
   .chat-start { margin-top: 6vh; }
 }
 @media (max-width: 560px) {
@@ -231,3 +230,26 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.6; font
 .guest-links a { text-decoration: none; color: var(--ink); }
 .guest-links a:hover { background: var(--tint); }
 .guest-links small { color: var(--muted); padding: 3px 14px; }
+
+.rail nav button[aria-expanded="true"] { background: var(--tint); color: var(--pine); }
+.workspace[data-chat="true"] { grid-template-columns: var(--rail-width) minmax(0, 1fr) clamp(340px, 30vw, 440px); }
+.workspace[data-chat="true"] .notebook { width: min(100% - 48px, 846px); min-width: 0; }
+.chat {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-width: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  padding: 24px 20px;
+}
+.chat header { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+.chat header h2 { margin-right: auto; font-size: 28px; }
+.chat header h2 span { color: var(--accent); }
+.chat header button { padding: 6px; font-size: 13px; }
+.chat .stream { padding-right: 0; }
+.chat .ask textarea { min-width: 0; }
+@media (max-width: 1150px) {
+  .workspace[data-chat="true"] { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .chat { position: fixed; inset: 0 0 0 auto; z-index: 20; width: min(400px, 100%); box-shadow: -10px 0 36px #14291c14; }
+}

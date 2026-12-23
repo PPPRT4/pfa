@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { NOTE_TYPES, TYPE_META } from "../utils/classifier";
 import { Brand } from "./Brand";
 
-export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
+export default function Sidebar({ notes, active, chat, onSelect, onWrite, close }) {
   const pending = notes.filter((note) => note.apiStatus === "pending").length;
 
   function link(id, Icon, label, count) {
@@ -26,7 +26,9 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
       <nav aria-label="Second Brain">
         {link("all", BookCopy, "All notes", notes.length)}
         {link("graph", Network, "Note graph")}
-        {link("chat", MessagesSquare, "Ask notes")}
+        <button aria-expanded={chat} aria-controls="ask-notes" onClick={() => onSelect("chat")}>
+          <MessagesSquare />Ask notes
+        </button>
         <h2 className="eyebrow">Categories</h2>
         {NOTE_TYPES.map((type) => link(type, TYPE_META[type].Icon, TYPE_META[type].label,
           notes.filter((note) => note.topic === type || note.aiResult?.type === type).length))}

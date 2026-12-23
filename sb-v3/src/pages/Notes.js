@@ -20,7 +20,7 @@ export default function Notes() {
   const menu = useRef(null);
   const editor = useRef(null);
   const finder = useRef(null);
-  const chat = active === "chat";
+  const [chat, setChat] = useState(false);
   const graph = active === "graph";
 
   useEffect(() => {
@@ -60,12 +60,17 @@ export default function Notes() {
 
   const select = useCallback((id) => {
     menu.current.close();
+    if (id === "chat") {
+      setChat(open => !open);
+      return;
+    }
     setActive(id);
     setSearch("");
     window.scrollTo(0, 0);
   }, []);
 
   const write = useCallback(() => {
+    setChat(false);
     select("all");
     requestAnimationFrame(() => editor.current?.focus());
   }, [select]);
@@ -79,7 +84,7 @@ export default function Notes() {
         write();
       } else if (event.key === "/") {
         event.preventDefault();
-        setActive((current) => current === "chat" ? "all" : current);
+        setChat(false);
         requestAnimationFrame(() => finder.current?.focus());
       }
     }
@@ -90,7 +95,7 @@ export default function Notes() {
   async function handleAdd(content, requestId) {
     const saved = await postNote(content, requestId);
     setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
-    setActive((current) => current === "chat" || current === "graph" ? current : "all");
+    setActive((current) => current === "graph" ? current : "all");
     setSearch("");
     setOldest(false);
   }
@@ -117,11 +122,11 @@ export default function Notes() {
     return !query || fields.join(" ").toLowerCase().includes(query);
   });
   if (oldest) visible.reverse();
-  const sidebar = { active, notes, onSelect: select, onWrite: write };
+  const sidebar = { active, chat, notes, onSelect: select, onWrite: write };
   const date = new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div className="workspace">
+    <div className="workspace" data-chat={chat}>
       <Sidebar {...sidebar} />
       <dialog ref={menu} aria-label="Navigation" onClick={(e) => {
         if (e.target === menu.current) menu.current.close();
@@ -135,7 +140,7 @@ export default function Notes() {
             <Menu />
           </button>
           <Brand />
-          <div className="searchbox" hidden={chat}>
+          <div className="searchbox">
             <Search />
             <input ref={finder} value={search} aria-label="Search notes" placeholder="Search notes…"
               onChange={(e) => setSearch(e.target.value)}
@@ -157,7 +162,7 @@ export default function Notes() {
             )}
           </React.Suspense>
         )}
-        <section className="library" hidden={chat || graph}>
+        <section className="library" hidden={graph}>
           <header>
             <h1>{TYPE_META[active]?.label || "All notes"}<span>.</span></h1>
             <time>{date}</time>
@@ -186,8 +191,8 @@ export default function Notes() {
             <NoteCard key={note.id} note={note} onUpdate={handleUpdate} onRetry={handleRetry} onDelete={handleDelete} />
           ))}
         </section>
-        <ChatView active={chat} notes={notes} onWrite={write} />
       </main>
+      <ChatView active={chat} notes={notes} onWrite={write} onClose={() => setChat(false)} />
     </div>
   );
 }

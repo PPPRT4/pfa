@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, RotateCcw } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, RotateCcw, X } from "lucide-react";
 import { askNotes } from "../utils/api";
 
 function Citation({ source, notes, number }) {
@@ -26,7 +26,7 @@ function Citation({ source, notes, number }) {
   );
 }
 
-export default function ChatView({ active, notes, onWrite }) {
+export default function ChatView({ active, notes, onWrite, onClose }) {
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,14 +66,15 @@ export default function ChatView({ active, notes, onWrite }) {
       notes.some(n => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
 
   return (
-    <section hidden={!active} className="chat">
+    <aside id="ask-notes" aria-label="Ask notes" hidden={!active} className="chat">
       <header>
-        <h1>Ask notes<span>.</span></h1>
+        <h2>Ask notes<span>.</span></h2>
         {messages.length > 0 && (
           <button disabled={loading} className="btn-ghost" onClick={() => { setMessages([]); setError(""); }}>
             <RotateCcw />Clear chat
           </button>
         )}
+        <button className="icon-button" aria-label="Close chat" onClick={onClose}><X /></button>
       </header>
       <div className="stream" ref={stream} role="log" aria-label="Chat conversation">
         {!messages.length && (
@@ -115,6 +116,6 @@ export default function ChatView({ active, notes, onWrite }) {
         </button>
       </form>
       <small>Answers use only your saved notes and the current message.</small>
-    </section>
+    </aside>
   );
 }
