@@ -250,3 +250,32 @@ def test_provider_failure_differs_from_insufficient_evidence(client, monkeypatch
     result = client.post("/chat", headers=headers, json={"prompt": "Mom likes tea. What gift?"})
     assert result.status_code == 503
     assert "answer" not in result.json()
+
+
+def test_guest_cookie_resumes_only_its_own_notebook(client):
+    personal = account(client, "owner")
+    assert client.post("/guest").status_code == 415
+    first = client.post("/guest", json={})
+    assert first.status_code == 200
+    cookie = first.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie
+    assert first.headers["cache-control"] == "no-store"
+    owner = first.json()["user_id"]
+    key = first.cookies["sb_guest"]
+    headers = {"Authorization": "Bearer " + first.json()["access_token"]}
+    data = client.post("/add-note", json={"content": "My sketch"}, headers=headers).json()["data"]
+    assert client.get("/notes").status_code == 401
+    assert client.get("/notes", headers=personal).json() == []
+
+    resumed = client.post("/guest", json={}).json()
+    assert resumed["user_id"] == owner
+    assert client.get("/notes", headers={"Authorization": "Bearer " + resumed["access_token"]}).json()[0]["id"] == data["id"]
+
+    client.cookies.clear()
+    client.cookies.set("sb_guest", "arbitrary-key", domain="testserver.local")
+    other = client.post("/guest", json={"user_id": owner})
+    assert other.json()["user_id"] != owner
+    assert other.cookies["sb_guest"] not in ("arbitrary-key", key)
+    second = {"Authorization": "Bearer " + other.json()["access_token"]}
+    assert client.get("/notes", headers=second).json() == []
+    assert client.delete(f"/notes/{data['id']}", headers=second).status_code == 404
