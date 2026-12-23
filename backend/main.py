@@ -1,8 +1,9 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 try:
     from .routes import notes_routes, auth_routes
@@ -11,10 +12,12 @@ except ImportError:
 
 if __package__:
     from . import starter
+    from .database import engine
     from .limits import RateLimit
     from .ingestion import start_worker
 else:
     import starter
+    from database import engine
     from limits import RateLimit
     from ingestion import start_worker
 
@@ -56,3 +59,17 @@ app.include_router(notes_routes.router)
 @app.get("/")
 def root():
     return {"message": "app running"}
+
+
+@app.get("/ready")
+def ready():
+    from ai import neo4j, notes_ai
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        notes_ai.client().heartbeat()
+        neo4j.get_driver().verify_connectivity()
+    except Exception as exc:
+        raise HTTPException(503, "Storage unavailable") from exc
+    return {"ready": True}
