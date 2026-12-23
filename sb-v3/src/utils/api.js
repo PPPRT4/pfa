@@ -61,8 +61,8 @@ async function request(path, method = "GET", body) {
 
 export const getNotes = () => request("/notes");
 
-export async function postNote(content, requestId) {
-  const result = await request("/add-note", "POST", { content, request_id: requestId });
+export async function postNote(content, requestId, imported) {
+  const result = await request("/add-note", "POST", { content, request_id: requestId, imported });
   if (!result.data?.id) throw new Error("Save was not confirmed");
   return result.data;
 }
