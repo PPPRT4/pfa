@@ -1,5 +1,7 @@
 # PFA - Agentic Second Brain 🧠
 
+[Deploy the public Second Brain demo on OVH](deploy/README.md)
+
 ## Overview 🔎
 PFA (Personal Future Assistant) is an agentic second-brain system designed to store, connect, and retrieve personal knowledge using a hybrid architecture.
 
@@ -149,14 +151,14 @@ takes visitors to `/notes` and starts a guest session using `POST /guest` with
 an empty JSON object. Saving notes, viewing the graph and asking questions use
 the real API. Use sample data because indexing and chat call external providers.
 
-The guest cookie lasts 30 days from the last session request. Visitors sharing a
-browser profile share the notebook. Clearing or losing the cookie removes access
-without deleting server data. Host the UI and API on the same site over HTTPS
-for deployment, for example with a reverse proxy and `REACT_APP_API_URL=/api`.
-Serve the frontend entry point on direct visits to `/notes`. Restrict public
-access or set usage limits before sharing a URL backed by paid provider keys.
+Each new guest gets ten editable Harbor photo show notes. Browser profiles share
+a guest session across tabs. After 24 hours of inactivity, access expires and the
+worker removes guest data from all three stores. Clearing cookies loses access
+immediately. See the [demo deployment guide](deploy/README.md) for quotas and HTTPS.
 
-For API clients, `POST /register` accepts a username, email and password
+### Local development accounts
+
+The public proxy blocks account routes. For API clients, `POST /register` accepts a username, email and password
 (eight characters minimum). Send email and password
 to `POST /login` and use the returned `access_token` as a bearer token for notes and chat.
 Tokens expire in one hour. The browser keeps drafts per account in the current tab
