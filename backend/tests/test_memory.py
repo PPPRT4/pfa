@@ -64,9 +64,12 @@ def test_voyage_batch_and_query(monkeypatch):
     assert vectors[0][0] == 0
     assert post.call_args.kwargs["json"]["input_type"] == "document"
     index = Mock()
+    index.count.return_value = 3
     index.query.return_value = {"ids": [["a", "b"], ["b", "c"]], "distances": [[1, 2], [0, 3]]}
     monkeypatch.setattr(notes_ai, "collection", lambda uid: index)
-    assert notes_ai.search_atoms(1, ["q1", "q2"]) == ["b", "a", "c"]
+    hits = notes_ai.search_atoms(1, ["q1", "q2"])
+    assert list(hits.items()) == [("b", 0), ("a", 1), ("c", 3)]
+    assert index.query.call_args.kwargs["n_results"] == 3
     assert post.call_args.kwargs["json"]["input_type"] == "query"
 
 

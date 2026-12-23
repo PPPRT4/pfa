@@ -3,7 +3,7 @@ from functools import lru_cache
 
 import httpx
 
-from .providers import RERANK_TOP_K, setting
+from .providers import RERANK_TOP_K, VECTOR_TOP_K, setting
 
 logger = logging.getLogger(__name__)
 
@@ -52,14 +52,19 @@ def delete_note(user_id, note_id):
     collection(user_id).delete(where={"note_id": note_id})
 
 
-def search_atoms(user_id, queries, limit=5):
-    results = collection(user_id).query(
+def search_atoms(user_id, queries, limit=VECTOR_TOP_K):
+    """Ordered atom ID → distance, retaining the closest hit across queries."""
+    index = collection(user_id)
+    limit = min(limit, index.count())
+    if not limit:
+        return {}
+    results = index.query(
         query_embeddings=embed(queries, "query"), n_results=limit, include=["distances"])
     ranks = {}
     for ids, distances in zip(results["ids"], results["distances"]):
         for atom_id, distance in zip(ids, distances):
             ranks[atom_id] = min(distance, ranks.get(atom_id, float("inf")))
-    return sorted(ranks, key=ranks.get)[:limit]
+    return dict(sorted(ranks.items(), key=lambda pair: pair[1])[:limit])
 
 
 def rerank(question, notes, limit=RERANK_TOP_K):

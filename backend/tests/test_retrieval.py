@@ -40,3 +40,17 @@ def test_bad_rerank_mapping_uses_original_order(voyage, indices):
     voyage.return_value.raise_for_status.return_value.json.return_value = {
         "data": [{"index": i} for i in indices]}
     assert notes_ai.rerank("q", NOTES, 2) == NOTES[:2]
+
+
+def test_vector_search_caps_results_and_skips_empty_index(monkeypatch):
+    collection = Mock()
+    embed = Mock()
+    monkeypatch.setattr(notes_ai, "collection", lambda uid: collection)
+    monkeypatch.setattr(notes_ai, "embed", embed)
+    collection.count.return_value = 0
+    assert notes_ai.search_atoms(1, ["mom"]) == {}
+    embed.assert_not_called()
+    collection.count.return_value = 70
+    collection.query.return_value = {"ids": [[]], "distances": [[]]}
+    notes_ai.search_atoms(1, ["mom"], limit=50)
+    assert collection.query.call_args.kwargs["n_results"] == 50
