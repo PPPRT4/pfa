@@ -31,6 +31,11 @@ Decide what the question actually asks. Check each requested detail across all n
 Treat a yes/no question about a proposed purchase as recall when the evidence argues
 against it. Use kind=gift when recommending what to buy.
 Select the fewest statements covering every requested detail. Do not write new claims.
+The group number identifies sentences from the same original note. Resolve pronouns
+within a group. When an answer depends on an identity, a prior event or a change,
+cite the linking statements as well as the conclusion, even across groups. Include
+the subject of a pronoun. Prefer confirmation that an event happened over its plan.
+Avoid duplicate support and unrelated details.
 A specific positive wish or preference for a named item
 supports a gift. Copy that item exactly into gift_item. A hobby or general interest only
 supports partial evidence. Never invent an accessory, suggest a disliked item or endorse
@@ -95,8 +100,9 @@ def select_evidence(state):
     evidence = evidence_for(state["query"], state["docs"])
     if not evidence:
         return {"evidence": []}
+    groups = {doc["id"]: i for i, doc in enumerate(state["docs"])}
     request = {"question": state["query"], "evidence": [
-        {"index": i, "source": e["type"], "text": e["evidence"]}
+        {"index": i, "source": e["type"], "group": groups.get(e.get("noteId")), "text": e["evidence"]}
         for i, e in enumerate(evidence)]}
     selection = complete(json.dumps(request, ensure_ascii=False),
                          system=INSTRUCTIONS, schema=Selection)

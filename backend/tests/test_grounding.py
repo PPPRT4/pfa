@@ -86,3 +86,15 @@ def test_negative_or_uncertain_statement_cannot_be_promoted_to_gift(monkeypatch,
 def test_question_suggestion_never_counts_as_a_statement(monkeypatch):
     select(monkeypatch, gift="Kindle")
     assert answer("Mom likes gardening. Should I buy a Kindle?", []) == agent.NO_EVIDENCE
+
+
+def test_multi_note_selection_keeps_original_groups_and_citations(monkeypatch):
+    notes = [dict(NOTES[0], content="Jo is my neighbor."),
+             dict(NOTES[0], id=42, content="Jo took the ladder. She returned it yesterday.")]
+    model = Mock(return_value=agent.Selection(kind="recall", status="supported", matches=[
+        agent.Match(index=i, gift_item="") for i in (0, 1, 2, 1)]))
+    monkeypatch.setattr(agent, "complete", model)
+    state = agent.select_evidence({"query": "When did my neighbor return the ladder?", "docs": notes})
+    request = json.loads(model.call_args.args[0])
+    assert [e["group"] for e in request["evidence"]] == [0, 1, 1]
+    assert [s["noteId"] for s in agent.validate(state)["sources"]] == [37, 42, 42]
