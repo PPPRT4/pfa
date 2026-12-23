@@ -1,0 +1,42 @@
+from unittest.mock import Mock
+
+import httpx
+import pytest
+
+from ai import notes_ai
+
+
+@pytest.fixture
+def voyage(monkeypatch):
+    monkeypatch.setenv("VOYAGE_API_KEY", "test")
+    monkeypatch.setenv("VOYAGE_RERANK_MODEL", "test-model")
+    post = Mock()
+    monkeypatch.setattr(notes_ai.httpx, "post", post)
+    return post
+
+
+NOTES = [{"id": i + 100, "revision": 1, "content": f"source {i}"} for i in range(12)]
+
+
+def test_rerank_original_text_and_preserve_identity(voyage):
+    voyage.return_value.raise_for_status.return_value.json.return_value = {
+        "data": [{"index": 10}, {"index": 2}]}
+    assert notes_ai.rerank("query", NOTES, 2) == [NOTES[10], NOTES[2]]
+    voyage.assert_called_once()
+    assert voyage.call_args.kwargs["json"] == {
+        "model": "test-model", "query": "query", "top_k": 2,
+        "documents": [note["content"] for note in NOTES]}
+
+
+def test_skip_small_batches_and_recover_on_timeout(voyage):
+    assert notes_ai.rerank("q", NOTES[:10], 10) == NOTES[:10]
+    voyage.assert_not_called()
+    voyage.side_effect = httpx.ReadTimeout("timeout")
+    assert notes_ai.rerank("q", NOTES, 10) == NOTES[:10]
+
+
+@pytest.mark.parametrize("indices", [[1, 1], [-1, 0], [4, 12], [True, 5], [3]])
+def test_bad_rerank_mapping_uses_original_order(voyage, indices):
+    voyage.return_value.raise_for_status.return_value.json.return_value = {
+        "data": [{"index": i} for i in indices]}
+    assert notes_ai.rerank("q", NOTES, 2) == NOTES[:2]

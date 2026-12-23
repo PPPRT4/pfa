@@ -1,8 +1,11 @@
+import logging
 from functools import lru_cache
 
 import httpx
 
-from .providers import setting
+from .providers import RERANK_TOP_K, setting
+
+logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
@@ -57,3 +60,24 @@ def search_atoms(user_id, queries, limit=5):
         for atom_id, distance in zip(ids, distances):
             ranks[atom_id] = min(distance, ranks.get(atom_id, float("inf")))
     return sorted(ranks, key=ranks.get)[:limit]
+
+
+def rerank(question, notes, limit=RERANK_TOP_K):
+    """Rank original text only. Keep IDs and revisions local to the app."""
+    if len(notes) <= limit:
+        return notes
+    try:
+        response = httpx.post(
+            "https://api.voyageai.com/v1/rerank", timeout=8,
+            headers={"Authorization": "Bearer " + setting("VOYAGE_API_KEY")},
+            json={"query": question, "documents": [n["content"] for n in notes],
+                  "model": setting("VOYAGE_RERANK_MODEL"), "top_k": limit})
+        rows = response.raise_for_status().json()["data"]
+        indices = [row["index"] for row in rows]
+        if (len(indices) != limit or len(set(indices)) != limit or
+                any(type(i) is not int or not 0 <= i < len(notes) for i in indices)):
+            raise ValueError("Invalid Voyage rerank indices")
+        return [notes[i] for i in indices]
+    except (httpx.HTTPError, KeyError, ValueError, TypeError, RuntimeError) as exc:
+        logger.warning("Using retrieval order, reranking unavailable (%s)", type(exc).__name__)
+        return notes[:limit]
