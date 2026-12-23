@@ -45,17 +45,26 @@ def review_row(split, item):
     key = item["id"]
     if split == "extraction":
         original = ORIGINALS[key]
-        expected = json.dumps(item, ensure_ascii=False)
+        expected = "\n".join(f"{k.title()} — {', '.join(v) if isinstance(v, list) else v}"
+                             for k, v in item.items() if v and k != "id")
         result = json.loads((OUT/"ingestion"/f"{key}.json").read_text())["analysis"]
-        response = json.dumps(result["atoms"], ensure_ascii=False)
+        blocks = []
+        for atom in result["atoms"]:
+            entities = ", ".join(e["name"] for e in atom["entities"])
+            relations = ", ".join(f"{r['source']} {r['type']} {r['target']}" for r in atom["relationships"])
+            blocks.append(f"{atom['text']}\n“{atom['evidence']}”\n{entities}\n{relations}".strip())
+        response = "\n\n".join(blocks)
     else:
         row = json.loads((OUT/split/f"{key}.json").read_text())
         original = item["question"] + "\n" + "\n".join(
             f"{i} {ORIGINALS[i]}" for i in dict.fromkeys(
                 [n for group in item["required_source_groups"] for n in group] + row["ranked"])
             if i != "message")
-        expected = f"{item['expected_status']} | {item['reference_answer']} | Avoid {item['forbidden_claims']}"
-        response = f"{row['status']} | {row['answer']} | {json.dumps(row['sources'], ensure_ascii=False)}"
+        expected = f"{item['expected_status']} | {item['reference_answer']}"
+        if item["forbidden_claims"]:
+            expected += "\nAvoid " + ", ".join(item["forbidden_claims"])
+        cited = "\n".join(f"{s['id']} — {s['evidence']}" for s in row["sources"])
+        response = f"{row['status']} | {row['answer']}\n\n{cited}"
     return dict(id=key, original=original, expected=expected, actual=response,
                 human_pass="", critical_failure="", comments="")
 

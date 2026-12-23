@@ -238,15 +238,10 @@ in-memory Chroma and synthetic provider responses.
 
 ### Evaluation
 
-Set `EVAL_USER_ID` to a dedicated test account with synthetic notes before sending
-evaluations to LangSmith. To populate that account, set `PFA_TOKEN` to its login
-token and run `python -m ai.seed` against the local API. This uses real providers.
-The legacy standalone seed scripts use an older schema.
-
-
-```bash
-python -m Langgraph_agent.run_eval
-```
+Use the [Yasmine benchmark](benchmarks/README.md) for the full ingestion and
+chat pipeline. It uses a fictional notebook, an independent Wiro judge, local
+checks and optional LangSmith export. Measured runs use disposable databases.
+The separate local login is only for exploring the resulting notebook.
 
 ## Project Structure 🗂️
 ```
