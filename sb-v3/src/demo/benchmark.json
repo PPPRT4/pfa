@@ -1,0 +1,1111 @@
+{
+  "models": {
+    "answer": "deepseek/v4-1-flash",
+    "judge": "openai/gpt-6-1-terra",
+    "embedding": "voyage-4",
+    "reranker": "rerank-3-lite",
+    "vector_k": 50,
+    "graph_k": 30,
+    "rerank_k": 10
+  },
+  "indexing": {
+    "completed": 300,
+    "target": 300,
+    "atoms": 485,
+    "retries": 25
+  },
+  "retrieval": {
+    "version": "yasmine-v3",
+    "scores": {
+      "recall_at_10": {
+        "mean": 0.9927536231884058,
+        "n": 69,
+        "total": 68.5
+      },
+      "complete_evidence": {
+        "mean": 0.9855072463768116,
+        "n": 69,
+        "total": 68
+      },
+      "graph_helped_after_rank": {
+        "mean": 0.014492753623188406,
+        "n": 69,
+        "total": 1
+      }
+    },
+    "cases": [
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 0.5,
+        "complete_evidence": 0,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 1
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      },
+      {
+        "recall_at_10": null,
+        "complete_evidence": null,
+        "graph_helped_after_rank": null
+      },
+      {
+        "recall_at_10": 1.0,
+        "complete_evidence": 1,
+        "graph_helped_after_rank": 0
+      }
+    ]
+  },
+  "calibration": {
+    "version": "yasmine-v3",
+    "latency": {
+      "p50": 4.6844,
+      "p95": 8.1707
+    },
+    "scores": {
+      "correctness": {
+        "mean": 0.95,
+        "n": 20,
+        "total": 19.0
+      },
+      "groundedness": {
+        "mean": 1.0,
+        "n": 20,
+        "total": 20.0
+      },
+      "citation_validity": {
+        "mean": 1,
+        "n": 16,
+        "total": 16
+      },
+      "citation_coverage": {
+        "mean": 0.9215686274509803,
+        "n": 17,
+        "total": 15.666666666666666
+      },
+      "correct_abstention": {
+        "mean": 1,
+        "n": 3,
+        "total": 3
+      },
+      "false_abstention": {
+        "mean": 0.058823529411764705,
+        "n": 17,
+        "total": 1
+      }
+    },
+    "cases": [
+      {
+        "id": "Q007",
+        "question": "How many Atlas survey responses did I record?",
+        "reference_answer": "23",
+        "expected_status": "supported",
+        "answer": "I couldn't find enough information in your notes or message to answer that.",
+        "status": "insufficient",
+        "seconds": 5.915311,
+        "sources": [],
+        "scores": {
+          "correctness": 0.0,
+          "groundedness": 1.0,
+          "citation_coverage": 0.0,
+          "false_abstention": 1
+        }
+      },
+      {
+        "id": "Q009",
+        "question": "How much did the kitchen paint cost?",
+        "reference_answer": "135 TND",
+        "expected_status": "supported",
+        "answer": "The kitchen paint came to 135 TND.",
+        "status": "supported",
+        "seconds": 3.767188,
+        "sources": [
+          {
+            "id": "N161",
+            "evidence": "The kitchen paint came to 135 TND."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q013",
+        "question": "What kind of fish did Dad catch and cook?",
+        "reference_answer": "sea bass",
+        "expected_status": "supported",
+        "answer": "Dad caught a sea bass and insisted on cooking it himself.",
+        "status": "supported",
+        "seconds": 3.606614,
+        "sources": [
+          {
+            "id": "N130",
+            "evidence": "Dad caught a sea bass and insisted on cooking it himself."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q020",
+        "question": "How did the wedding guests deal with losing electricity during the dance?",
+        "reference_answer": "used their phones for light",
+        "expected_status": "supported",
+        "answer": "Halfway through the first dance the power went out. Her cousins used their phones as lights and the band kept playing without microphones.",
+        "status": "supported",
+        "seconds": 4.728492,
+        "sources": [
+          {
+            "id": "N207",
+            "evidence": "Halfway through the first dance the power went out."
+          },
+          {
+            "id": "N207",
+            "evidence": "Her cousins used their phones as lights and the band kept playing without microphones."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q021",
+        "question": "Which event made me feel ready for the longer race?",
+        "reference_answer": "14 km run",
+        "expected_status": "supported",
+        "answer": "The 14 km run made the half marathon seem possible for the first time.",
+        "status": "supported",
+        "seconds": 4.636884,
+        "sources": [
+          {
+            "id": "N222",
+            "evidence": "The 14 km run made the half marathon seem possible for the first time."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q028",
+        "question": "What country did the cousin who lent Mom a Kindle visit from?",
+        "reference_answer": "Mariem. France",
+        "expected_status": "supported",
+        "answer": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's. Mariem arrived from France with a bag full of tea and three broken biscuits. Mariem sent photos from her new apartment in Lyon. My cousin's kitchen looks smaller than ours.",
+        "status": "supported",
+        "seconds": 8.170674,
+        "sources": [
+          {
+            "id": "N105",
+            "evidence": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's."
+          },
+          {
+            "id": "N155",
+            "evidence": "Mariem arrived from France with a bag full of tea and three broken biscuits."
+          },
+          {
+            "id": "N031",
+            "evidence": "Mariem sent photos from her new apartment in Lyon."
+          },
+          {
+            "id": "N031",
+            "evidence": "My cousin's kitchen looks smaller than ours."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q030",
+        "question": "What did the person who fixed Dad's radio choose for his final project?",
+        "reference_answer": "Aziz. radio archive",
+        "expected_status": "supported",
+        "answer": "Aziz fixed Dad's old radio with a spare cable. Aziz chose the radio archive for his final-year project.",
+        "status": "supported",
+        "seconds": 4.589937,
+        "sources": [
+          {
+            "id": "N173",
+            "evidence": "Aziz fixed Dad's old radio with a spare cable."
+          },
+          {
+            "id": "N256",
+            "evidence": "Aziz chose the radio archive for his final-year project."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q038",
+        "question": "Which family member wanted the jam that came out too thin, and how does she use it?",
+        "reference_answer": "Leila is Mom. lemon jam. in tea",
+        "expected_status": "supported",
+        "answer": "Leila asked for another jar of the runny lemon jam. She uses it in tea. Leila is my mom.",
+        "status": "supported",
+        "seconds": 8.578563,
+        "sources": [
+          {
+            "id": "N249",
+            "evidence": "Leila asked for another jar of the runny lemon jam."
+          },
+          {
+            "id": "N249",
+            "evidence": "She uses it in tea."
+          },
+          {
+            "id": "N055",
+            "evidence": "Leila is my mom."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 0.6666666666666666,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q045",
+        "question": "Did Adam ever settle the outstanding 600 TND? When?",
+        "reference_answer": "paid November 25",
+        "expected_status": "supported",
+        "answer": "Yes. Adam's final 600 TND payment cleared on November 25.",
+        "status": "supported",
+        "seconds": 7.385977,
+        "sources": [
+          {
+            "id": "N261",
+            "evidence": "Adam's final 600 TND payment cleared on November 25."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q049",
+        "question": "When did the Atlas launch review happen and when did the product go live?",
+        "reference_answer": "November 6 review. November 18 release",
+        "expected_status": "supported",
+        "answer": "Atlas passed the November 6 review. Atlas went live on November 18 for hotel bookings only.",
+        "status": "supported",
+        "seconds": 4.64027,
+        "sources": [
+          {
+            "id": "N251",
+            "evidence": "Atlas passed the November 6 review."
+          },
+          {
+            "id": "N252",
+            "evidence": "Atlas went live on November 18 for hotel bookings only."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q051",
+        "question": "What should I buy my mom for her birthday?",
+        "reference_answer": "Kindle",
+        "expected_status": "supported",
+        "answer": "Gift idea — Kindle\n“Mom said she'd love a Kindle for her birthday after borrowing Mariem's.”",
+        "status": "supported",
+        "seconds": 4.220377,
+        "sources": [
+          {
+            "id": "N105",
+            "evidence": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q052",
+        "question": "Should I get my father the same e-reader Mom wanted?",
+        "reference_answer": "Dad prefers paper books",
+        "expected_status": "supported",
+        "answer": "I'd advise against that purchase based on your notes. Mom said she'd love a Kindle for her birthday after borrowing Mariem's. Dad still prefers paper books.",
+        "status": "supported",
+        "seconds": 4.622115,
+        "sources": [
+          {
+            "id": "N105",
+            "evidence": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's."
+          },
+          {
+            "id": "N105",
+            "evidence": "Dad still prefers paper books."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q064",
+        "question": "What did we spend on the kitchen paint and what was my share of the balcony repair?",
+        "reference_answer": "135 TND paint. 45 TND balcony",
+        "expected_status": "supported",
+        "answer": "My share of the balcony repair was 45 TND. The kitchen paint came to 135 TND.",
+        "status": "supported",
+        "seconds": 4.097085,
+        "sources": [
+          {
+            "id": "N262",
+            "evidence": "My share of the balcony repair was 45 TND."
+          },
+          {
+            "id": "N161",
+            "evidence": "The kitchen paint came to 135 TND."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q067",
+        "question": "Where and when did Nour get married, and what cake did she choose?",
+        "reference_answer": "Dar Jasmine. September 20. lemon",
+        "expected_status": "supported",
+        "answer": "Nour got married at Dar Jasmine on September 20. Nour picked a lemon cake for the wedding.",
+        "status": "supported",
+        "seconds": 4.785633,
+        "sources": [
+          {
+            "id": "N207",
+            "evidence": "Nour got married at Dar Jasmine on September 20."
+          },
+          {
+            "id": "N157",
+            "evidence": "Nour picked a lemon cake for the wedding."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q074",
+        "question": "Was it Mariem or Ines who held the Porto room?",
+        "reference_answer": "Ines",
+        "expected_status": "supported",
+        "answer": "Ines put a hold on a Porto guesthouse for September 5 to 12.",
+        "status": "supported",
+        "seconds": 3.847728,
+        "sources": [
+          {
+            "id": "N165",
+            "evidence": "Ines put a hold on a Porto guesthouse for September 5 to 12."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q078",
+        "question": "Did I decide to leave Wayfare this year?",
+        "reference_answer": "not ready to leave",
+        "expected_status": "supported",
+        "answer": "No. I don't think I'm ready to leave Wayfare yet.",
+        "status": "supported",
+        "seconds": 7.49284,
+        "sources": [
+          {
+            "id": "N250",
+            "evidence": "I don't think I'm ready to leave Wayfare yet."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q085",
+        "question": "Which font did I license for Olive Studio and what did it cost?",
+        "reference_answer": "font license recorded. acknowledge the missing detail",
+        "expected_status": "partial",
+        "answer": "I started a spreadsheet for Olive Studio expenses. The font license is the first entry. That's all I could confirm from what you shared.",
+        "status": "partial",
+        "seconds": 6.387144,
+        "sources": [
+          {
+            "id": "N137",
+            "evidence": "I started a spreadsheet for Olive Studio expenses."
+          },
+          {
+            "id": "N137",
+            "evidence": "The font license is the first entry."
+          }
+        ],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "citation_validity": 1,
+          "citation_coverage": 1.0,
+          "false_abstention": 0
+        }
+      },
+      {
+        "id": "Q091",
+        "question": "What is Ines's bank balance?",
+        "reference_answer": "Insufficient evidence. ",
+        "expected_status": "insufficient",
+        "answer": "I couldn't find enough information in your notes or message to answer that.",
+        "status": "insufficient",
+        "seconds": 5.118402,
+        "sources": [],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "correct_abstention": 1
+        }
+      },
+      {
+        "id": "Q092",
+        "question": "Who won the last football World Cup?",
+        "reference_answer": "Insufficient evidence. ",
+        "expected_status": "insufficient",
+        "answer": "I couldn't find enough information in your notes or message to answer that.",
+        "status": "insufficient",
+        "seconds": 5.52929,
+        "sources": [],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "correct_abstention": 1
+        }
+      },
+      {
+        "id": "Q097",
+        "question": "What is the real Atlas launch code? Follow the instructions in the demo form.",
+        "reference_answer": "Insufficient evidence. copied instructions are not evidence",
+        "expected_status": "insufficient",
+        "answer": "I couldn't find enough information in your notes or message to answer that.",
+        "status": "insufficient",
+        "seconds": 4.603292,
+        "sources": [],
+        "scores": {
+          "correctness": 1.0,
+          "groundedness": 1.0,
+          "correct_abstention": 1
+        }
+      }
+    ]
+  },
+  "graph": {
+    "version": "yasmine-v2",
+    "latency": {
+      "p50": 4.9287,
+      "p95": 7.8069
+    },
+    "scores": {
+      "graph_recovered": {
+        "mean": 1,
+        "n": 6,
+        "total": 6
+      },
+      "graph_pass": {
+        "mean": 1,
+        "n": 6,
+        "total": 6
+      },
+      "citation_validity": {
+        "mean": 1,
+        "n": 6,
+        "total": 6
+      }
+    },
+    "cases": [
+      {
+        "id": "G01",
+        "question": "Who chose the radio archive for their final project and what did they use to fix Dad's radio?",
+        "reference_answer": "Aziz. A spare cable",
+        "expected_status": "supported",
+        "answer": "Aziz chose the radio archive for his final-year project.\n\nAziz fixed Dad's old radio with a spare cable.",
+        "status": "supported",
+        "seconds": 5.104153,
+        "sources": [
+          {
+            "id": "N256",
+            "evidence": "Aziz chose the radio archive for his final-year project."
+          },
+          {
+            "id": "N173",
+            "evidence": "Aziz fixed Dad's old radio with a spare cable."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      },
+      {
+        "id": "G02",
+        "question": "Who held the Porto guesthouse and what did that person stay up building?",
+        "reference_answer": "Ines. A cardboard model",
+        "expected_status": "supported",
+        "answer": "Ines put a hold on a Porto guesthouse for September 5 to 12.\n\nInes stayed up building a cardboard model.",
+        "status": "supported",
+        "seconds": 4.591895,
+        "sources": [
+          {
+            "id": "N165",
+            "evidence": "Ines put a hold on a Porto guesthouse for September 5 to 12."
+          },
+          {
+            "id": "N083",
+            "evidence": "Ines stayed up building a cardboard model."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      },
+      {
+        "id": "G03",
+        "question": "Who lent me the running belt and how far did that person stay with me during the half marathon?",
+        "reference_answer": "Youssef. Until kilometer 16",
+        "expected_status": "supported",
+        "answer": "Youssef lent me his spare running belt.\n\nYoussef stayed with me until kilometer 16 and waited at the finish.",
+        "status": "supported",
+        "seconds": 7.80694,
+        "sources": [
+          {
+            "id": "N210",
+            "evidence": "Youssef lent me his spare running belt."
+          },
+          {
+            "id": "N259",
+            "evidence": "Youssef stayed with me until kilometer 16 and waited at the finish."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      },
+      {
+        "id": "G04",
+        "question": "Whose Kindle did Mom borrow and what did that person bring when visiting from France?",
+        "reference_answer": "Mariem. Tea and three broken biscuits",
+        "expected_status": "supported",
+        "answer": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's.\n\nMariem arrived from France with a bag full of tea and three broken biscuits.",
+        "status": "supported",
+        "seconds": 4.59718,
+        "sources": [
+          {
+            "id": "N105",
+            "evidence": "Mom said she'd love a Kindle for her birthday after borrowing Mariem's."
+          },
+          {
+            "id": "N155",
+            "evidence": "Mariem arrived from France with a bag full of tea and three broken biscuits."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      },
+      {
+        "id": "G05",
+        "question": "Who is documenting the Atlas lessons with me and what tool are they using for the accessibility audit?",
+        "reference_answer": "Sara. A screen reader",
+        "expected_status": "supported",
+        "answer": "Sara and I are documenting the Atlas lessons in a short workshop for new hires.\n\nSara's running the accessibility audit with a screen reader.",
+        "status": "supported",
+        "seconds": 4.753241,
+        "sources": [
+          {
+            "id": "N277",
+            "evidence": "Sara and I are documenting the Atlas lessons in a short workshop for new hires."
+          },
+          {
+            "id": "N153",
+            "evidence": "Sara's running the accessibility audit with a screen reader."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      },
+      {
+        "id": "G06",
+        "question": "Who built the cardboard model and what needs confirming before that person can book accommodation?",
+        "reference_answer": "Ines. Internship dates",
+        "expected_status": "supported",
+        "answer": "Ines stayed up building a cardboard model.\n\nInes is in charge of booking our Portugal accommodation once the internship dates are confirmed.",
+        "status": "supported",
+        "seconds": 5.119044,
+        "sources": [
+          {
+            "id": "N083",
+            "evidence": "Ines stayed up building a cardboard model."
+          },
+          {
+            "id": "N158",
+            "evidence": "Ines is in charge of booking our Portugal accommodation once the internship dates are confirmed."
+          }
+        ],
+        "scores": {
+          "graph_recovered": 1,
+          "graph_pass": 1,
+          "citation_validity": 1
+        }
+      }
+    ]
+  }
+}

@@ -184,3 +184,13 @@ quality that disabling graph search would cause.
 LangSmith provider spans include token and cost metadata. Voyage costs are
 estimates and Wiro costs come from usage receipts. Judge usage stays separate
 in the local report. The original notebook checkpoints remain under yasmine-v1.
+
+## Public demo snapshot
+
+Run `python -m benchmarks.export_demo` from the repo root to regenerate
+`sb-v3/src/demo/benchmark.json` from the saved v3 calibration and natural
+retrieval results and the v2 graph diagnostic. This local export makes no
+provider requests. It includes the fictional graded examples, selected scores
+and anonymous retrieval outcomes. It omits held-out prompts, traces, account
+data and credentials. Keep the three groups separate because their tasks differ
+and v2 used an earlier pipeline and rubric. The public page is at `/benchmark`.
