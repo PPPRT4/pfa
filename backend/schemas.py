@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
@@ -25,4 +25,23 @@ class NoteCreate(NoteUpdate):
 
 
 class PromptRequest(BaseModel):
-    prompt: str
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class NoteSource(BaseModel):
+    type: Literal["note"]
+    noteId: int
+    revision: int
+    title: str
+    evidence: str
+
+
+class MessageSource(BaseModel):
+    type: Literal["message"]
+    evidence: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    status: Literal["supported", "partial", "insufficient"]
+    sources: list[NoteSource | MessageSource]

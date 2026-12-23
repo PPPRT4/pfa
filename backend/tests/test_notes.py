@@ -157,7 +157,9 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     generate = Mock(return_value=agent.Selection(kind="recall", status="supported", matches=[agent.Match(index=0, gift_item="")]))
     monkeypatch.setattr(agent, "complete", generate)
     response = client.post("/chat", headers=headers, json={"prompt": "milk", "user_id": 2})
-    assert response.json() == {"answer": "milk on Friday"}
+    assert response.json() == {"answer": "milk on Friday", "status": "supported", "sources": [
+        {"type": "note", "noteId": note["id"], "revision": 1, "title": "milk on Friday",
+         "evidence": "milk on Friday"}]}
     vector.assert_called_once_with(1, ["milk"])
     graph.assert_called_once_with(1, [aid], entities=[])
     generate.assert_called_once()
@@ -214,9 +216,37 @@ def test_empty_notebook_can_use_message_but_never_freeform_chat(client, monkeypa
     vector = Mock()
     monkeypatch.setattr(jobs.notes_ai, "search_atoms", vector)
     response = client.post("/chat", headers=headers, json={"prompt": "Tell me the weather."})
-    assert response.json() == {"answer": agent.NO_EVIDENCE}
+    assert response.json() == agent.insufficient()
     select.assert_not_called()
     response = client.post("/chat", headers=headers, json={
         "prompt": "Mom likes tea. What can I get her?"})
-    assert response.json() == {"answer": "Gift idea — tea\n“Mom likes tea.”"}
+    assert response.json() == {"answer": "Gift idea — tea\n“Mom likes tea.”", "status": "supported",
+                               "sources": [{"type": "message", "evidence": "Mom likes tea."}]}
     vector.assert_not_called()
+
+
+def test_citation_invalidated_by_concurrent_edit(client, monkeypatch):
+    headers = account(client, "alice")
+    nid = client.post("/add-note", headers=headers, json={"content": "Meeting at 3."}).json()["data"]["id"]
+    assert client.work()
+    monkeypatch.setattr(retrieval, "SessionLocal", client.db)
+    monkeypatch.setattr(jobs.notes_ai, "search_atoms", Mock(return_value={f"{nid}:1:0": 0.1}))
+    monkeypatch.setattr(jobs.neo4j, "match_entities", Mock(return_value=[]))
+    monkeypatch.setattr(jobs.neo4j, "expand", Mock(return_value=[]))
+
+    def edit(*args, **kwargs):
+        assert client.put(f"/notes/{nid}", headers=headers, json={"content": "Cancelled"}).is_success
+        return agent.Selection(kind="recall", status="supported", matches=[agent.Match(index=0, gift_item="")])
+
+    monkeypatch.setattr(agent, "complete", edit)
+    result = client.post("/chat", headers=headers, json={"prompt": "When?"})
+    assert result.status_code == 409 and "Meeting" not in result.text
+
+
+def test_provider_failure_differs_from_insufficient_evidence(client, monkeypatch):
+    headers = account(client, "alice")
+    monkeypatch.setattr(retrieval, "SessionLocal", client.db)
+    monkeypatch.setattr(agent, "complete", Mock(side_effect=TimeoutError()))
+    result = client.post("/chat", headers=headers, json={"prompt": "Mom likes tea. What gift?"})
+    assert result.status_code == 503
+    assert "answer" not in result.json()

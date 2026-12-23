@@ -2,6 +2,7 @@ import logging
 import sys
 from pathlib import Path
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from langsmith import tracing_context
 from sqlalchemy.exc import IntegrityError
@@ -11,12 +12,12 @@ if __package__ == "backend.routes":
     from ..auth import current_user_id
     from ..database import get_db
     from ..models import Note
-    from ..schemas import PromptRequest, NoteCreate, NoteUpdate
+    from ..schemas import ChatResponse, PromptRequest, NoteCreate, NoteUpdate
 else:
     from auth import current_user_id
     from database import get_db
     from models import Note
-    from schemas import PromptRequest, NoteCreate, NoteUpdate
+    from schemas import ChatResponse, PromptRequest, NoteCreate, NoteUpdate
 
 # Support uvicorn main:app from backend/ as well as backend.main:app.
 root = str(Path(__file__).resolve().parents[2])
@@ -130,17 +131,32 @@ def retry_note(note_id: int, db: Session = Depends(get_db), user_id: int = Depen
     return serialize_note(note)
 
 
-@router.post("/chat")
+@router.post("/chat", response_model=ChatResponse)
 def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
                     user_id: int = Depends(current_user_id)):
     db.commit()
     try:
         with tracing_context(enabled=False):
             result = graph_app.invoke({"query": payload.prompt, "user_id": user_id})
-        return {"answer": result.get("answer", "No answer")}
+        reply = ChatResponse.model_validate(result)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 429:
+            raise HTTPException(503, "The AI service is busy. Please retry shortly.") from exc
+        logger.warning("Chat provider unavailable (%s)", exc.response.status_code)
+        raise HTTPException(503, "Chat unavailable. Please try again shortly.") from exc
     except Exception as exc:
         logger.warning("Chat unavailable (%s)", type(exc).__name__)
         raise HTTPException(503, "Chat unavailable. Please try again shortly.") from exc
+
+    # An edit or deletion can finish while the provider is selecting sources.
+    citations = [s for s in reply.sources if s.type == "note"]
+    if citations:
+        ids = {s.noteId for s in citations}
+        current = {n.id: n for n in retrieval.ready_notes(db, user_id).filter(Note.id.in_(ids))}
+        if any(s.noteId not in current or current[s.noteId].revision != s.revision
+               or s.evidence not in current[s.noteId].content for s in citations):
+            raise HTTPException(409, "A source changed. Please ask again.")
+    return reply
 
 
 @router.get("/graph")
