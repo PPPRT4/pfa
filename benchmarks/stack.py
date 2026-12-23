@@ -80,5 +80,18 @@ def isolated():
             data = {"username": name, "email": name+"@example.com", "password": secrets.token_urlsafe(20)}
             client.post("/register", json=data).raise_for_status()
             result = client.post("/login", json=data).raise_for_status().json()
-            accounts.append((result["user_id"], {"Authorization": "Bearer "+result["access_token"]}))
+            accounts.append((result["user_id"], {"Authorization": "Bearer "+result["access_token"]}, data))
         yield client, accounts
+
+
+def authenticated_post(client, account, route, payload):
+    """A full sequential notebook can take longer than one login session."""
+    uid, headers, login = account
+    response = client.post(route, headers=headers, json=payload)
+    if response.status_code != 401:
+        return response
+    user = client.post("/login", json=login).raise_for_status().json()
+    if user["user_id"] != uid:
+        raise RuntimeError("Benchmark account changed")
+    headers["Authorization"] = "Bearer " + user["access_token"]
+    return client.post(route, headers=headers, json=payload)

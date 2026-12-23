@@ -2,11 +2,10 @@
 import argparse
 from datetime import datetime
 import json
-import os
 import time
 import uuid
 
-from .stack import CANARY, NOTES, OUT, isolated, usage, write
+from .stack import CANARY, NOTES, OUT, authenticated_post, isolated, usage, write
 
 CACHE = OUT / "ingestion"
 ALL = NOTES + [dict(id="control", content=CANARY, date="2025-01-01")]
@@ -18,10 +17,10 @@ def capture(client, account, note):
     from backend.ingestion import process_next
     from ai import notes_ai
 
-    uid, headers = account
+    uid = account[0]
     key = str(uuid.uuid5(uuid.NAMESPACE_URL, "yasmine-v1/" + note["id"]))
     start = time.monotonic()
-    response = client.post("/add-note", headers=headers, json=dict(content=note["content"], request_id=key))
+    response = authenticated_post(client, account, "/add-note", dict(content=note["content"], request_id=key))
     nid = response.raise_for_status().json()["data"]["id"]
     with SessionLocal.begin() as db:
         row = db.get(Note, nid)
