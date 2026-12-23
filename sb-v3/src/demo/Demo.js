@@ -11,7 +11,7 @@ const chapters = [
   { start: 0, title: "Write and save a note" },
   { start: 7.58, title: "Explore the note graph" },
   { start: 12.54, title: "Ask a question" },
-  { start: 20.45, title: "Check the source" },
+  { start: 20.45, title: "Check citations and retrieval" },
 ];
 
 export default function Demo() {
@@ -72,6 +72,7 @@ export default function Demo() {
                 </button>
               ))}
             </nav>
+            <small className="film-note">Recorded in the app with shorter waits.</small>
             <a className="btn-ghost film-link" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /> Download video</a>
           </section>
           <div className="screen">
@@ -81,7 +82,7 @@ export default function Demo() {
               onError={() => setFailed(true)} onEnded={() => { setStarted(false); setChapter(-1); }}>
               <track kind="descriptions" src={film + ".vtt"} srcLang="en" label="English" />
             </video>
-            <p hidden id="description">Save a note about a photo show. Select the event in Note graph to see related notes. In Ask notes, ask when and where it opens. Expand the citation to verify May 16 at the Old Port.</p>
+            <p hidden id="description">Save a picnic reminder. Trace the link between lemon cake and Green Corner through Lina. Ask where to meet her, then inspect both sources and the retrieval steps. Waits are shortened.</p>
             {failed ? (
               <a className="cover" href={film + ".mp4"} download>Download the walkthrough</a>
             ) : !started && (
