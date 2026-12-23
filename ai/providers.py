@@ -50,8 +50,8 @@ def output_format(model: str, schema):
     raise RuntimeError("WIRO_MODEL must support structured output")
 
 
-def complete(prompt, *, system=None, schema=None):
-    model = setting("WIRO_MODEL")
+def complete(prompt, *, system=None, schema=None, model=None):
+    model = model or setting("WIRO_MODEL")
     messages = []
     body = {"model": model, "messages": messages}
     if schema:
