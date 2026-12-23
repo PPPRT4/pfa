@@ -1,7 +1,7 @@
 .import-modal {
   margin: auto;
   width: min(510px, 94vw);
-  height: auto;
+  height: fit-content;
   max-height: 90dvh;
   padding: clamp(18px, 4vw, 32px);
   background: var(--surface);

@@ -35,10 +35,15 @@ export default function ImportText({ onAdd, count }) {
     if (busy) return;
     setBusy(true);
     try {
+      if (!batch.saved && !batch.started && batch.parts.length > 30 - count) {
+        setError("This file needs more note slots. Delete a note or choose a shorter file.");
+        return;
+      }
+      remember({ ...batch, started: true });
       for (let i = batch.saved; i < batch.parts.length; i++) {
         const { content, id } = batch.parts[i];
         await onAdd(content, id, { name: batch.name, part: i + 1, total: batch.parts.length });
-        remember({ ...batch, saved: i + 1 });
+        remember({ ...batch, started: true, saved: i + 1 });
       }
       remember(null);
       dialog.current.close();
@@ -57,7 +62,9 @@ export default function ImportText({ onAdd, count }) {
       <button className="icon-button" aria-label="Close import" disabled={busy} onClick={() => dialog.current.close()}><X /></button>
       <h2 id="import-title">Import a document</h2>
       {!batch ? <label className="drop" onDragOver={e => e.preventDefault()}
-        onDrop={e => { e.preventDefault(); preview(e.dataTransfer.files[0]); }}>
+        onDrop={e => { e.preventDefault();
+          if (e.dataTransfer.files.length > 1) setError("Choose one document at a time.");
+          else preview(e.dataTransfer.files[0]); }}>
         <FileText /><strong>Choose a file or drop it here</strong>
         Plain text or Markdown · UTF-8 · up to 8,000 characters
         <input type="file" accept=".txt,.md" disabled={busy} onChange={e => {
@@ -65,7 +72,7 @@ export default function ImportText({ onAdd, count }) {
         }} />
       </label> : <>
         <h3>{batch.name}</h3>
-        <p>{batch.saved} of {batch.parts.length} sections saved · {count} of 30 note slots used</p>
+        <p>{batch.saved} of {batch.parts.length} {batch.parts.length === 1 ? "section" : "sections"} saved · {count} of 30 note slots used</p>
         <progress value={batch.saved} max={batch.parts.length} />
         <div className="paper-preview">
           {batch.parts.map(({ content, id }, i) => <section key={id}>

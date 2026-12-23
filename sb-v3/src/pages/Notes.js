@@ -92,7 +92,9 @@ export default function Notes() {
 
   useEffect(() => {
     function shortcut(event) {
-      if (event.metaKey || event.ctrlKey || event.altKey || menu.current.open ||
+      if (document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") setChat(false);
+      if (event.metaKey || event.ctrlKey || event.altKey ||
           event.target.closest("input, textarea, select, [contenteditable]")) return;
       if (event.key === "n") {
         event.preventDefault();
@@ -109,9 +111,9 @@ export default function Notes() {
 
   async function handleAdd(content, requestId, imported) {
     const saved = await postNote(content, requestId, imported);
-    setFilter("all");
+    setFilter(imported ? "files" : "all");
     setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
-    setActive((current) => current === "graph" ? current : "all");
+    setActive((current) => !imported && current === "graph" ? current : "all");
     setSearch("");
     setOldest(false);
   }
@@ -133,7 +135,8 @@ export default function Notes() {
 
   const query = search.trim().toLowerCase();
   const indexed = notes.filter(n => n.processingStatus === "completed");
-  const entities = new Set(indexed.flatMap(n => n.aiResult.keywords.map(k => k.toLowerCase())));
+  const entities = new Set(indexed.flatMap(n => n.aiResult.atoms.flatMap(atom =>
+    atom.entities.map(entity => entity.type + ":" + entity.key))));
   const memories = indexed.reduce((total, note) => total + note.aiResult.atoms.length, 0);
   const visible = notes.filter((note) => {
     if (!graph && active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
