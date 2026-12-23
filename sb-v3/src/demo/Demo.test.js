@@ -42,7 +42,11 @@ test("the landing page traces real starter connections and links to architecture
   const container = document.createElement("div");
   const root = createRoot(container);
   act(() => root.render(<App />));
-  expect(container.querySelector('a[href="/architecture"]')).toBeTruthy();
+  const links = container.querySelectorAll("header nav a");
+  expect(Array.from(links, a => [a.textContent, a.getAttribute("href")])).toEqual([
+    ["Demo", "#tour"], ["Architecture", "/architecture"], ["Benchmark", "/benchmark"],
+  ]);
+  expect(container.querySelector("#tour video")).toBeTruthy();
   const middle = () => container.querySelector(".thread div:nth-of-type(2)").textContent;
   expect(middle()).toBe("Lina");
   act(() => container.querySelector('[aria-label="Next connection"]').click());

@@ -37,8 +37,11 @@ export default function Demo() {
     <div className="showcase">
       <header>
         <Brand />
-        <Link className="architecture-link" to="/architecture">Architecture</Link>
-        <a className="watch-link" href="#tour">Walkthrough</a>
+        <nav aria-label="Explore Second Brain">
+          <a href="#tour">Demo</a>
+          <Link to="/architecture">Architecture</Link>
+          <Link to="/benchmark">Benchmark</Link>
+        </nav>
         <ThemeButton />
         <a className="source-link" href="https://github.com/PPPRT4/pfa/tree/main-dev"
           target="_blank" rel="noopener noreferrer" aria-label="View Second Brain on GitHub (opens in a new tab)">

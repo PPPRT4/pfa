@@ -10,12 +10,15 @@
   align-items: center;
 }
 .showcase header {
-  gap: 10px;
+  gap: 16px;
   padding: 24px 0;
   border-bottom: 1px solid var(--line);
 }
 .showcase header .brand { margin-right: auto; }
 .showcase header a { text-decoration: none; }
+.showcase header nav { display: flex; gap: 24px; }
+.showcase header nav a { color: var(--muted); font-size: 14px; font-weight: 550; min-height: 44px; }
+.showcase header a:hover { color: var(--accent); }
 .showcase .source-link {
   gap: 8px;
   padding: 0 14px;
@@ -59,7 +62,7 @@
   gap: 20px;
   padding: 24px;
 }
-.showcase nav { border-top: 1px solid var(--line); }
+.walkthrough nav { border-top: 1px solid var(--line); }
 .showcase nav button {
   width: 100%;
   gap: 14px;
@@ -118,9 +121,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .cover:hover span { transform: scale(1.045); }
 }
-.showcase header { gap: 16px; }
-.showcase .architecture-link, .watch-link { color: var(--muted); font-size: 14px; font-weight: 550; padding: 8px 5px; }
-.showcase header a:hover { color: var(--accent); }
 .intro, .walkthrough { display: grid; grid-template-columns: 40fr 55fr; gap: 5%; align-items: center; }
 .intro { padding: clamp(54px, 8vh, 110px) 0; }
 .pitch { padding-bottom: 10px; }
@@ -195,13 +195,14 @@
   .walkthrough .film-link { order: 4; justify-self: start; margin-top: -18px; }
   .showcase header { padding: 16px 0; gap: 10px; }
 }
+@media (max-width: 760px) {
+  .showcase header { flex-wrap: wrap; gap: 6px; padding-bottom: 0; }
+  .showcase header nav { order: 1; width: 100%; justify-content: space-between; gap: 8px; }
+}
 @media (max-width: 620px) {
-  .showcase header .watch-link { display: none; }
-  .showcase header { gap: 4px; }
   .showcase .brand { font-size: 20px; gap: 5px; }
   .showcase .brand img { width: 28px; }
   .showcase header .source-link { padding: 0 7px; gap: 4px; font-size: 13px; }
-  .showcase .architecture-link { font-size: 13px; }
   .print-head { gap: 5px; }
   .print-head span:first-of-type { font-size: 10px; letter-spacing: .08em; }
   .connection-print h2 { font-size: 23px; }
@@ -215,7 +216,6 @@
 @media (max-width: 480px) {
   .launch { grid-template-columns: 1fr; text-align: center; }
   .launch small { grid-area: auto; }
-  .showcase .architecture-link { padding-inline: 3px; }
 }
 @media (max-width: 405px) {
   .showcase header a.source-link { font-size: 0; gap: 0; border: none; }
