@@ -27,7 +27,8 @@
   align-items: center;
 }
 .rail-header { padding-left: 6px; justify-content: space-between; }
-.rail > .btn-primary { margin: 36px 0 21px; min-height: 43px; justify-content: start; }
+.rail nav { margin-top: 33px; }
+.rail nav button.btn-primary { margin-bottom: 10px; height: 43px; justify-content: start; }
 kbd {
   display: grid;
   place-content: center;
@@ -48,7 +49,7 @@ kbd {
   margin: 3px 0;
   font-size: 14px;
 }
-.rail nav button:hover { background: var(--line); }
+.rail nav button:not(.btn-primary):hover { background: var(--line); }
 .rail nav button[aria-current] { background: var(--tint); color: var(--pine); font-weight: 650; }
 .rail nav small { margin-left: auto; color: var(--muted); font-size: 13px; }
 .rail h2 { margin: 25px 0 10px; border-top: 1px solid var(--line); padding: 24px 13px 0; }

@@ -22,13 +22,13 @@ export default function Sidebar({ notes, active, chat, onSelect, onWrite, close 
         <Brand />
         {close && <button className="icon-button" aria-label="Close menu" onClick={close}><X /></button>}
       </div>
-      <button className="btn-primary" onClick={onWrite}><Plus />New note<kbd>N</kbd></button>
       <nav aria-label="Second Brain">
-        {link("all", BookCopy, "All notes", notes.length)}
-        {link("graph", Network, "Note graph")}
-        <button aria-expanded={chat} aria-controls="ask-notes" onClick={() => onSelect("chat")}>
+        <button className="btn-primary" aria-expanded={chat} aria-controls="ask-notes" onClick={() => onSelect("chat")}>
           <MessagesSquare />Ask notes
         </button>
+        <button onClick={onWrite}><Plus />Add note<kbd>N</kbd></button>
+        {link("graph", Network, "Note graph")}
+        {link("all", BookCopy, "All notes", notes.length)}
         <h2 className="eyebrow">Categories</h2>
         {NOTE_TYPES.map((type) => link(type, TYPE_META[type].Icon, TYPE_META[type].label,
           notes.filter((note) => note.topic === type || note.aiResult?.type === type).length))}
