@@ -34,3 +34,9 @@
   .progress::before { animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 }
+
+.chat .stream { overscroll-behavior: contain; }
+.chat .message button { text-align: left; }
+@media (max-width: 1150px) {
+  body:has(.chat:not([hidden])) { overflow: hidden; }
+}

@@ -16,7 +16,7 @@ function Result({ doc, note, cited, onExplore }) {
   const matches = note.aiResult.atoms.filter(a => doc.vector.includes(a.id) || doc.graph.includes(a.id));
   return (
     <details className="hit">
-      <summary>{note.title} <span>{origin(doc)}{cited && " · Cited"}</span></summary>
+      <summary>{note.title} <span>{doc.rank ? "#" + doc.rank : "Outside shortlist"} · {origin(doc)}{cited && " · Cited"}</span></summary>
       {matches.map(atom => (
         <div key={atom.id}>
           <strong>{doc.graph.includes(atom.id) ? "Neo4j" : "Chroma"}</strong>
@@ -42,12 +42,19 @@ export default function AnswerTrace({ trace, sources, notes, onExplore }) {
   const linked = docs.filter(d => cited.has(d.noteId) && current(d));
   const strategy = !docs.length ? "No note hits" : vector.length && graph.length ?
     "Hybrid retrieval" : graph.length ? "Graph retrieval" : "Vector retrieval";
+  let contribution = "Graph expansion added no extra passages.";
+  if (graphOnly.length) {
+    contribution = graphOnly.length + (graphOnly.length === 1 ? " cited note came" : " cited notes came") +
+      " only from graph expansion.";
+  } else if (graph.length) {
+    contribution = cited.size ? "Every cited note was also found by vector search." : "No retrieved note was cited.";
+  }
   const steps = {
     retrieve: docs.length ? `Chroma · ${vector.length} notes, Neo4j · ${graph.length} notes` : "No matching indexed notes",
     rerank: trace.ranking === "fallback" ? "Voyage unavailable · kept retrieval order" :
       trace.ranking === "voyage" ? "Voyage reranked the shortlist" : "Reranking skipped · within limit",
     select: trace.modelUsed ? "Wiro · evidence selection" : "No eligible passages · model skipped",
-    validate: `${sources.length} verified excerpts`,
+    validate: `${sources.length} verified ${sources.length === 1 ? "excerpt" : "excerpts"}`,
   };
   return <>
     {linked.length > 0 && <button className="link locate" onClick={() => onExplore("note-" + linked[0].noteId,
@@ -58,10 +65,7 @@ export default function AnswerTrace({ trace, sources, notes, onExplore }) {
       <ol>{trace.steps.map(step => <li key={step.name}>
         <Check />{steps[step.name]}<time>{duration(step.ms)}</time>
       </li>)}</ol>
-      {docs.length > 0 && <p>{graphOnly.length ?
-        `${graphOnly.length} cited ${graphOnly.length === 1 ? "note came" : "notes came"} only from graph expansion.` :
-        graph.length ? cited.size ? "Every cited note was also found by vector search." : "No retrieved note was cited." :
-          "Graph expansion added no extra passages."}</p>}
+      {docs.length > 0 && <p>{contribution}</p>}
       {docs.length > 0 && <h4>Retrieved notes · {docs.filter(d => d.rank).length} of {docs.length} shortlisted</h4>}
       {docs.map(doc => <Result key={doc.noteId} doc={doc} note={current(doc)}
         cited={cited.has(doc.noteId)} onExplore={onExplore} />)}

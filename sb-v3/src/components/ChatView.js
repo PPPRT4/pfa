@@ -110,7 +110,7 @@ export default function ChatView({ active, notes, onWrite, onClose, onExplore })
           </div>
         )}
         {messages.map(({ role, text, sources, status, trace }, i) => (
-          <div key={i} className="message" data-user={role === "You"}>
+          <div key={current.id + ":" + i} className="message" data-user={role === "You"}>
             <b className="eyebrow">{role}{status === "partial" ? " · Partial answer" : status === "supported" ? " · Supported" : status === "insufficient" ? " · Insufficient evidence" : ""}</b>
             {text.split(/\n+/).map((line, index) => <p key={index}>{line}</p>)}
             {sources?.length > 0 && (

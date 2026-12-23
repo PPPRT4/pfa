@@ -80,7 +80,7 @@ function MapCanvas({ graph, selected, onSelect, path }) {
       <div className="graph-canvas" ref={frame} onPointerDown={startDrag} onPointerMove={move}
         onLostPointerCapture={() => { drag.current = null; }}>
         <div className="drawing" style={{ width: width * sx, height: height * sy,
-          "--label-size": Math.min(18, Math.max(13, 13 / view.scale)) + "px",
+          "--label-size": Math.min(20, Math.max(13, 13 / view.scale)) + "px",
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
           <svg width={width * sx} height={height * sy} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -250,7 +250,8 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite, focu
       if (cancelled) return;
       setData(result);
       if (focus?.labels) {
-        const [from, to] = focus.labels.map(label => result.nodes.find(n => !n.noteId && n.label === label)?.id);
+        const [from, to] = focus.labels.map(label =>
+          result.nodes.find(n => !n.noteId && n.label === label)?.id);
         if (from && to) setEnds({ from, to });
       }
     })
