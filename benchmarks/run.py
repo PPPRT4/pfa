@@ -10,11 +10,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+from ai.providers import http
 
 from .cases import CASES, FACTS, analysis
 
 PROFILES = {"small": (15, 5, 5), "balanced": (50, 30, 10), "large": (100, 50, 15)}
-POST = httpx.post
+POST = http.post
 
 
 def metered_post(usage):
@@ -53,7 +54,7 @@ def prepare(stack):
     stack.callback(engine.dispose)
     setup = {}
     models = {key: providers.setting(key) for key in ("VOYAGE_MODEL", "VOYAGE_RERANK_MODEL", "WIRO_MODEL")}
-    with patch.object(httpx, "post", new=metered_post(setup)):
+    with patch.object(http, "post", new=metered_post(setup)):
         vectors = notes_ai.embed([record[0] for record in FACTS.values()], "document")
     with SessionLocal.begin() as sql:
         sql.add(User(id=1, username="Test", email="synthetic@example.com", hashed_password="disabled"))
@@ -75,7 +76,7 @@ def measure(case, profile, retrieval_only):
     vector, graph, k = PROFILES[profile]
     row = dict(case=case.name, profile=profile, usage={})
     start = time.perf_counter()
-    with patch.object(httpx, "post", new=metered_post(row["usage"])):
+    with patch.object(http, "post", new=metered_post(row["usage"])):
         stage = "retrieve"
         try:
             docs = retrieval.retrieve(1, [case.question], vector_limit=vector, graph_limit=graph)

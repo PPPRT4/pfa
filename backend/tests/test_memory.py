@@ -38,11 +38,11 @@ def test_wiro_structured_response(monkeypatch):
     caps = {"structured_output_modes": ["json_schema"], "strict_json_schema": True}
     response = Mock()
     response.raise_for_status.return_value.json.return_value = {"capabilities": caps}
-    monkeypatch.setattr(providers.httpx, "get", Mock(return_value=response))
+    monkeypatch.setattr(providers.http, "get", Mock(return_value=response))
     post = Mock()
     reply = post.return_value.raise_for_status.return_value.json
     reply.return_value = {"choices": [{"message": {"content": json.dumps(example())}}]}
-    monkeypatch.setattr(providers.httpx, "post", post)
+    monkeypatch.setattr(providers.http, "post", post)
     assert note_analyzer.analyze_note("Atlas uses FastAPI.", 7, 1)["atoms"][0]["id"] == "7:1:0"
     assert post.call_args.kwargs["json"]["response_format"]["json_schema"]["strict"]
     assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer test:secret"
@@ -59,7 +59,7 @@ def test_voyage_batch_and_query(monkeypatch):
     post = Mock()
     reply = post.return_value.raise_for_status.return_value.json
     reply.return_value = {"data": [{"index": i, "embedding": [i] * 1024} for i in [1, 0]]}
-    monkeypatch.setattr(notes_ai.httpx, "post", post)
+    monkeypatch.setattr(notes_ai.http, "post", post)
     vectors = notes_ai.embed_atoms([{"text": "one"}, {"text": "two"}])
     assert vectors[0][0] == 0
     assert post.call_args.kwargs["json"]["input_type"] == "document"

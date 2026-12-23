@@ -4,7 +4,7 @@ from functools import lru_cache
 
 import httpx
 
-from .providers import RERANK_TOP_K, VECTOR_TOP_K, setting
+from .providers import http, RERANK_TOP_K, VECTOR_TOP_K, setting
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def collection(user_id: int):
 
 
 def embed(texts, input_type):
-    response = httpx.post(
+    response = http.post(
         "https://api.voyageai.com/v1/embeddings", timeout=30,
         headers={"Authorization": "Bearer " + setting("VOYAGE_API_KEY")},
         json={"model": setting("VOYAGE_MODEL"), "input": texts,
@@ -87,7 +87,7 @@ def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
     if len(notes) <= limit:
         return notes
     try:
-        response = httpx.post(
+        response = http.post(
             "https://api.voyageai.com/v1/rerank", timeout=8,
             headers={"Authorization": "Bearer " + setting("VOYAGE_API_KEY")},
             json={"query": question, "documents": [n["content"] for n in notes],

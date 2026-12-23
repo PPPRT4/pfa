@@ -1,5 +1,6 @@
 """Server-only provider configuration and Wiro's OpenAI-compatible gateway."""
 import os
+import atexit
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,6 +9,8 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 WIRO_URL = "https://llm.wiro.ai/v1"
+http = httpx.Client(limits=httpx.Limits(keepalive_expiry=30))
+atexit.register(http.close)
 
 
 def setting(key):
@@ -38,7 +41,7 @@ def wiro_headers():
 
 @lru_cache(maxsize=4)
 def output_format(model: str, schema):
-    response = httpx.get(f"{WIRO_URL}/models/{model}", headers=wiro_headers(), timeout=10)
+    response = http.get(f"{WIRO_URL}/models/{model}", headers=wiro_headers(), timeout=10)
     caps = response.raise_for_status().json()["capabilities"]
     modes = caps.get("structured_output_modes", [])
     if "json_schema" in modes:
@@ -61,7 +64,7 @@ def complete(prompt, *, system=None, schema=None, model=None):
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
-    response = httpx.post(f"{WIRO_URL}/chat/completions", json=body,
+    response = http.post(f"{WIRO_URL}/chat/completions", json=body,
                           headers=wiro_headers(), timeout=40)
     content = response.raise_for_status().json()["choices"][0]["message"]["content"]
     if not isinstance(content, str) or not content.strip():

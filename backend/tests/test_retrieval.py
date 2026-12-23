@@ -11,7 +11,7 @@ def voyage(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test")
     monkeypatch.setenv("VOYAGE_RERANK_MODEL", "test-model")
     post = Mock()
-    monkeypatch.setattr(notes_ai.httpx, "post", post)
+    monkeypatch.setattr(notes_ai.http, "post", post)
     return post
 
 

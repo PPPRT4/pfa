@@ -8,12 +8,12 @@ import sys
 import time
 from unittest.mock import patch
 
-import httpx
+from ai.providers import http
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "dataset"
 CACHE = ROOT / "results" / "yasmine-v1" / "ingestion"
-RUN_VERSION = "v2"
+RUN_VERSION = "v3"
 OUT = ROOT / "results" / f"yasmine-{RUN_VERSION}"
 OUT.mkdir(parents=True, exist_ok=True)
 NOTES = json.loads((DATA / "notes.json").read_text())
@@ -30,7 +30,7 @@ def write(path, data):
 
 @contextmanager
 def usage(records):
-    post = httpx.post
+    post = http.post
 
     def measure(url, **kwargs):
         start = time.monotonic()
@@ -40,12 +40,12 @@ def usage(records):
             event["http"] = response.status_code
             if response.is_success:
                 counters = response.json().get("usage") or {}
-                event.update({k: counters[k] for k in ("total_tokens", "cost") if k in counters})
+                event.update({k: counters[k] for k in ("total_tokens", "prompt_tokens", "completion_tokens", "cost") if k in counters})
             return response
         finally:
             event["seconds"] = round(time.monotonic() - start, 4)
             records.append(event)
-    with patch.object(httpx, "post", new=measure):
+    with patch.object(http, "post", new=measure):
         yield
 
 
