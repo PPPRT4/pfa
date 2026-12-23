@@ -1,6 +1,7 @@
-from notes_ai import upsert_note
 import os
-import shutil
+import uuid
+
+import httpx
 
 if __name__ == "__main__":
     print("Seeding the database with Second Brain notes...\n")
@@ -26,8 +27,11 @@ if __name__ == "__main__":
         {"id": "note_18", "texte": "Stoicism: Focus only on what is in your control."},
     ]
 
-    for note in notes_to_add:
-        upsert_note(None, note["id"], note["texte"], "Idea")
-
-    print("\n🎉 Database seeded successfully!")
-    
+    headers = {"Authorization": "Bearer " + os.environ["PFA_TOKEN"]}
+    with httpx.Client(base_url="http://127.0.0.1:8000", headers=headers) as client:
+        for note in notes_to_add:
+            key = uuid.uuid5(uuid.NAMESPACE_URL, "pfa/seed/" + note["id"])
+            client.post("/add-note", json={
+                "request_id": str(key), "content": note["texte"]
+            }).raise_for_status()
+    print("Sample notes submitted for indexing.")

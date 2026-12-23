@@ -29,9 +29,7 @@ def main():
 
     print("=== FULL RESPONSE ===")
     print(json.dumps(data, indent=2, ensure_ascii=True))
-    print("\n=== ANALYZED ===")
-    print("topic:", note.get("topic"))
-    print("atomic_note:", note.get("atomic_note"))
+    print("Processing status", note["processingStatus"])
 
 
 if __name__ == "__main__":
