@@ -36,7 +36,7 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
         <div className="landscape" />
         <div className="guest-links">
           <Link className="btn-ghost" to="/"><ArrowLeft />Back to demo</Link>
-          <small>Guest session · This browser</small>
+          <small>Guest data expires after 24 hours of inactivity.</small>
         </div>
       </div>
     </aside>

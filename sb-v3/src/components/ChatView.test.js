@@ -83,3 +83,13 @@ test("distinguishes two excerpts from the same note in answer order", async () =
   expect(Array.from(container.querySelectorAll("mark"), el => el.textContent)).toEqual(facts);
   act(() => root.unmount());
 });
+
+test("offers questions about the starter notes", () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(<ChatView active notes={[{ content: "The Harbor photo show opens on May 16." }]} />));
+  expect(container.textContent).toContain("When and where does the Harbor photo show open?");
+  expect(container.textContent).toContain("What is Lina working on?");
+  act(() => root.unmount());
+});

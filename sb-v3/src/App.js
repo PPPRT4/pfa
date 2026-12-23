@@ -6,6 +6,7 @@ import { openGuest } from "./utils/api";
 const Notes = lazy(() => import("./pages/Notes"));
 
 function GuestWorkspace() {
+  const [error, setError] = useState("");
   const [status, setStatus] = useState("opening");
 
   useEffect(() => {
@@ -13,7 +14,11 @@ function GuestWorkspace() {
     let cancelled = false;
     openGuest().then(
       () => { if (!cancelled) setStatus("ready"); },
-      () => { if (!cancelled) setStatus("error"); }
+      err => {
+        if (cancelled) return;
+        setError(err.status === 429 ? err.message : "Couldn’t open Second Brain. Check your connection and try again.");
+        setStatus("error");
+      }
     );
     return () => { cancelled = true; };
   }, [status]);
@@ -21,7 +26,7 @@ function GuestWorkspace() {
   if (status === "error") {
     return (
       <main className="guest-status">
-        <p role="alert">Couldn’t open Second Brain. Check your connection and try again.</p>
+        <p role="alert">{error}</p>
         <button className="btn-primary" onClick={() => setStatus("opening")}>Try again</button>
         <Link className="link" to="/">Back to demo</Link>
       </main>

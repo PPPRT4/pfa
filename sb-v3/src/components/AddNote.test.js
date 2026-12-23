@@ -72,3 +72,13 @@ test("editing and cancelling keep the new note draft separate", async () => {
   act(() => root.render(<AddNote onAdd={jest.fn()} />));
   expect(text().value).toBe("new draft");
 });
+
+test("a quota warning leaves the draft editable", async () => {
+  const save = jest.fn().mockRejectedValue(Object.assign(new Error("Daily limit reached"), { status: 429 }));
+  act(() => root.render(<AddNote onAdd={save} />));
+  act(() => Simulate.change(text(), { target: { value: "keep for tomorrow" } }));
+  await act(async () => submit());
+  expect(container.querySelector('[role="alert"]').textContent).toBe("Daily limit reached");
+  expect(text().value).toBe("keep for tomorrow");
+  expect(text().disabled).toBe(false);
+});

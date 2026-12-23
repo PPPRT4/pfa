@@ -24,8 +24,8 @@ export default function NoteCard({ note, onUpdate, onDelete, onRetry }) {
     try {
       await onDelete(note.id);
       sessionStorage.removeItem(key);
-    } catch {
-      setError("Deletion was not confirmed. Refresh to check.");
+    } catch (err) {
+      setError(err.status === 429 ? err.message : "Deletion was not confirmed. Refresh to check.");
       setDeleting(false);
     }
   }

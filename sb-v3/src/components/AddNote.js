@@ -44,8 +44,8 @@ export default function AddNote({ onAdd, note, onCancel, inputRef }) {
         sessionStorage.removeItem(key);
         setDraft(null);
       }
-    } catch {
-      setError("Save not confirmed. Your draft is still here. Try again.");
+    } catch (err) {
+      setError(err.status === 429 ? err.message : "Save not confirmed. Your draft is still here. Try again.");
     } finally {
       submitting.current = false;
       setLoading(false);

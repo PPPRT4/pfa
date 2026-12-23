@@ -59,8 +59,10 @@ export default function ChatView({ active, notes, onWrite }) {
     }
   }
 
-  const prompts = ["What plans have I made?",
-    notes.some((n) => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
+  const prompts = notes.some(n => n.content?.includes("Harbor photo show"))
+    ? ["When and where does the Harbor photo show open?", "What is Lina working on?"]
+    : ["What plans have I made?",
+      notes.some(n => n.topic === "Task") ? "Which tasks are on my list?" : "What ideas have I saved?"];
 
   return (
     <section hidden={!active} className="chat">
@@ -101,7 +103,7 @@ export default function ChatView({ active, notes, onWrite }) {
       </div>
       {error && <p role="alert">{error}</p>}
       <form className="ask" onSubmit={submit}>
-        <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2}
+        <textarea placeholder="Ask a question about your notes…" aria-label="Your question" rows={2} maxLength={1000}
           value={question} ref={input} disabled={loading}
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
