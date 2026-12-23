@@ -38,12 +38,15 @@ export default function Demo() {
         <Brand />
         <a className="icon-button" href={film + ".mp4"} download aria-label="Download video" title="Download video"><ArrowDownToLine /></a>
         <ThemeButton />
-        <Link className="btn-primary" to="/notes">Open notebook <ArrowRight /></Link>
       </header>
       <main>
         <section>
           <h1>Write it down.<br /><em>Find it later<span>.</span></em></h1>
           <p>Second Brain connects your notes and answers questions using what you’ve written.</p>
+          <div className="launch">
+            <Link className="btn-primary" to="/notes">Open Second Brain <ArrowRight /></Link>
+            <small>No sign-in needed</small>
+          </div>
           <nav aria-label="Video chapters">
             {chapters.map(({ start, title }, i) => (
               <button key={title} onClick={() => playAt(start)} disabled={failed}

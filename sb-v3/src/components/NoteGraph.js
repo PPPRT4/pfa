@@ -241,7 +241,7 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
           : shared === 1 ? "shared keyword" : "shared keywords"}</p>
       </div>
       {knowledge && filtered.length > 0 && !filtered.some(n => n.processingStatus === "completed") ? (
-        <p className="graph-tip" role="status">No indexed notes in this selection yet. Check indexing status in your notebook.</p>
+        <p className="graph-tip" role="status">No indexed notes in this selection yet. Check indexing status in All notes.</p>
       ) : knowledge && ready && error ? (
         <p role="alert">Knowledge graph unavailable. <button className="link" onClick={() => setRetry(n => n + 1)}>Try again</button></p>
       ) : knowledge && ready && !data ? <p role="status">Drawing connections…</p> : graph ? (

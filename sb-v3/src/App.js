@@ -5,7 +5,7 @@ import { openGuest } from "./utils/api";
 
 const Notes = lazy(() => import("./pages/Notes"));
 
-function GuestNotebook() {
+function GuestWorkspace() {
   const [status, setStatus] = useState("opening");
 
   useEffect(() => {
@@ -21,13 +21,13 @@ function GuestNotebook() {
   if (status === "error") {
     return (
       <main className="guest-status">
-        <p role="alert">Couldn’t open the notebook. Check your connection and try again.</p>
+        <p role="alert">Couldn’t open Second Brain. Check your connection and try again.</p>
         <button className="btn-primary" onClick={() => setStatus("opening")}>Try again</button>
         <Link className="link" to="/">Back to demo</Link>
       </main>
     );
   }
-  const loading = <p className="guest-status" role="status">Opening your notebook…</p>;
+  const loading = <p className="guest-status" role="status">Opening Second Brain…</p>;
   if (status === "opening") return loading;
   return <Suspense fallback={loading}><Notes /></Suspense>;
 }
@@ -37,7 +37,7 @@ export default function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/" element={<Demo />} />
-        <Route path="/notes" element={<GuestNotebook />} />
+        <Route path="/notes" element={<GuestWorkspace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

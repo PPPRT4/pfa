@@ -10,7 +10,8 @@ test("the public demo plays locally, seeks by chapter and allows replay", () => 
   const video = container.querySelector("video");
   video.play = jest.fn().mockResolvedValue();
   expect(container.querySelector("form, a[href='/login']")).toBeNull();
-  expect(container.querySelector('a[href="/notes"]').textContent).toContain("Open notebook");
+  expect(container.querySelector('a[href="/notes"]').textContent).toContain("Open Second Brain");
+  expect(container.textContent).not.toMatch(/notebook/i);
   expect(container.querySelector("a[download]").href).toBe(video.src);
   expect(video.controls).toBe(false);
   act(() => container.querySelector(".cover").click());

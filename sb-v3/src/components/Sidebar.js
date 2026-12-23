@@ -23,7 +23,7 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
         {close && <button className="icon-button" aria-label="Close menu" onClick={close}><X /></button>}
       </div>
       <button className="btn-primary" onClick={onWrite}><Plus />New note<kbd>N</kbd></button>
-      <nav aria-label="Notebook">
+      <nav aria-label="Second Brain">
         {link("all", BookCopy, "All notes", notes.length)}
         {link("graph", Network, "Note graph")}
         {link("chat", MessagesSquare, "Ask notes")}
@@ -36,7 +36,7 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
         <div className="landscape" />
         <div className="guest-links">
           <Link className="btn-ghost" to="/"><ArrowLeft />Back to demo</Link>
-          <small>Guest notebook · This browser</small>
+          <small>Guest session · This browser</small>
         </div>
       </div>
     </aside>

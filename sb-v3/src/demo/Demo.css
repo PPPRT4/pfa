@@ -16,8 +16,22 @@
 }
 .showcase header .brand { margin-right: auto; }
 .showcase header a { text-decoration: none; }
-.showcase header .btn-primary { padding: 0 18px; min-height: 42px; }
-.showcase header .btn-primary:hover { opacity: .88; }
+.launch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 30px;
+}
+.launch .btn-primary {
+  min-height: 52px;
+  padding: 0 22px;
+  gap: 16px;
+  font-size: 16px;
+  text-decoration: none;
+}
+.launch .btn-primary:hover { opacity: .88; }
+.launch small { color: var(--muted); }
 .guest-status {
   display: grid;
   min-height: 100svh;
@@ -45,7 +59,7 @@
   font-size: clamp(16px, 1.35vw, 20px);
   color: var(--muted);
   line-height: 1.6;
-  margin: 18px 0 36px;
+  margin: 18px 0 22px;
   max-width: 35ch;
 }
 .showcase nav { border-top: 1px solid var(--line); }
@@ -120,6 +134,7 @@
   .showcase section { display: contents; }
   .showcase h1 { font-size: clamp(46px, 12vw, 69px); }
   .showcase section p { margin: -12px 0 0; max-width: 44ch; }
+  .launch { margin: 0; }
   .showcase nav { order: 1; }
   .showcase nav button { padding: 12px 0; font-size: 15px; }
 }
@@ -127,9 +142,8 @@
   .showcase header { gap: 6px; }
   .showcase .brand { font-size: 20px; gap: 5px; }
   .showcase .brand img { width: 27px; }
-  .showcase header .btn-primary { padding: 0 10px; font-size: 13px; }
-  .showcase header a[download] { display: none; }
-  .showcase header a .lucide { display: none; }
+  .launch { flex-direction: column; }
+  .launch .btn-primary { width: 100%; }
   .cover span { padding: 11px 17px; font-size: 14px; }
 }
 @media (max-width: 365px) {

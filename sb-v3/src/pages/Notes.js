@@ -152,7 +152,7 @@ export default function Notes() {
         </p>}
         {graph && status !== "error" && (
           <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
-            {status === "loading" ? <p role="status">Opening your notebook…</p> : (
+            {status === "loading" ? <p role="status">Loading your notes…</p> : (
               <NoteGraph notes={visible} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
             )}
           </React.Suspense>
@@ -166,13 +166,13 @@ export default function Notes() {
 
           <div className="list-tools">
             <h2 className="eyebrow" aria-live="polite">
-              {query ? "Search results" : "Notebook"} &nbsp; / &nbsp; {visible.length}
+              {query ? "Search results" : "Saved notes"} &nbsp; / &nbsp; {visible.length}
             </h2>
             <button className="btn-ghost" onClick={() => setOldest(!oldest)}>
               <ArrowDownWideNarrow />{oldest ? "Oldest first" : "Newest first"}
             </button>
           </div>
-          {status === "loading" && <p role="status">Opening your notebook…</p>}
+          {status === "loading" && <p role="status">Loading your notes…</p>}
           {status === "ready" && visible.length === 0 && (
             <div className="empty">
               <img src="/boat.svg" alt="" />

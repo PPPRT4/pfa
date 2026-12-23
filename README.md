@@ -144,7 +144,7 @@ http://localhost:3000
 
 ## API Usage Examples 🔌
 
-On `main-demo`, the walkthrough at `/` works without a backend. **Open notebook**
+On `main-demo`, the walkthrough at `/` works without a backend. **Open Second Brain**
 takes visitors to `/notes` and starts a guest session using `POST /guest` with
 an empty JSON object. Saving notes, viewing the graph and asking questions use
 the real API. Use sample data because indexing and chat call external providers.

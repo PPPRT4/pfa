@@ -38,7 +38,7 @@ export function openGuest() {
       if (guest && guest.user_id !== session.user_id) {
         // Never retry a draft or edit in a different notebook.
         window.location.reload();
-        throw new Error("Notebook changed");
+        throw new Error("Guest session changed");
       }
       sessionStorage.setItem("sb_guest_id", String(session.user_id));
       guest = session;
