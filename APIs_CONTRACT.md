@@ -18,7 +18,7 @@ Le schéma à jour est disponible sur [FastAPI](http://localhost:8000/docs).
 | `DELETE /notes/{id}` | Aucun | `status` vaut `deleted` ou `pending` |
 | `POST /notes/{id}/retry` | Aucun | Relance une note en échec, sinon 409 |
 | `GET /graph` | Aucun | Nœuds et relations du compte avec leurs sources |
-| `POST /chat` | `prompt` | `answer` |
+| `POST /chat` | `prompt` | `answer`, `status`, `sources` |
 
 Le contenu doit comporter de 1 à 800 caractères. Réutiliser le même UUID pour renvoyer un brouillon inchangé évite les doublons. Un contenu différent avec le même UUID renvoie 409.
 
@@ -59,3 +59,28 @@ Le chat et le graphe utilisent uniquement les révisions terminées du compte co
 `GET /graph` renvoie `nodes` et `links`. Les nœuds de note donnent `id`, `noteId` et `revision`.
 Les entités donnent `id`, `label` et `type`. Chaque lien contient `source`, `kind`, `target` et
 une liste `sources` de références `{noteId, atomId}` vers les preuves dans `aiResult.atoms`.
+
+## Réponses du chat
+
+Les réponses utilisent uniquement les notes indexées du compte et les faits fournis
+dans le message courant. Le champ `status` vaut `supported`, `partial` ou `insufficient`.
+Une réponse sans preuve renvoie `insufficient` avec une liste vide de sources.
+
+```json
+{
+  "answer": "Lire Atomic Habits ce weekend",
+  "status": "supported",
+  "sources": [{
+    "type": "note",
+    "noteId": 42,
+    "revision": 1,
+    "title": "Lecture",
+    "evidence": "Lire Atomic Habits ce weekend"
+  }]
+}
+```
+
+Une source du message contient uniquement `type` égal à `message` et `evidence`.
+Si une note citée change pendant la réponse, le serveur renvoie 409.
+En cas d’indisponibilité du reclassement Voyage, le serveur conserve les premières
+notes vérifiées. Une panne du service de réponse renvoie 503.

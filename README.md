@@ -67,7 +67,7 @@ The system enables users to store notes, query them semantically, and retrieve c
 
 For a fresh installation, copy `.env.exemple` to `.env` in the repository root. Set
 `WIRO_API_KEY`, `WIRO_API_SECRET` (for signature projects), `WIRO_MODEL`,
-`VOYAGE_API_KEY` and `VOYAGE_MODEL`. Generate a private `SECRET_KEY` with
+`VOYAGE_API_KEY`, `VOYAGE_MODEL` and `VOYAGE_RERANK_MODEL`. Generate a private `SECRET_KEY` with
 `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Use the same values
 in `backend/.env` if that file already exists. Changing the signing key expires existing logins.
 
@@ -132,7 +132,8 @@ http://localhost:3000
 - NEO4J_MCP_SERVER_HOST
 - NEO4J_MCP_SERVER_PORT
 - WIRO_API_KEY, WIRO_API_SECRET, WIRO_MODEL
-- VOYAGE_API_KEY, VOYAGE_MODEL
+- VOYAGE_API_KEY, VOYAGE_MODEL, VOYAGE_RERANK_MODEL
+- VECTOR_TOP_K, GRAPH_TOP_K, RERANK_TOP_K, ANSWER_MAX_SOURCES
 - LANGCHAIN_TRACING_V2
 - LANGSMITH_ENDPOINT
 - LANGSMITH_API_KEY
@@ -169,8 +170,8 @@ texts into a Voyage embedding request. Chroma stores one vector per atom. Neo4j
 stores Note → Atom → Entity paths and relationships with source IDs. Select a
 relationship in the Knowledge view to read its evidence.
 
-The original note and relevant chat context go to Wiro. Atom texts and search
-queries go to Voyage. Both services can incur charges. Use the root `.env` for
+The original note and relevant chat evidence go to Wiro. Voyage receives atom texts
+and search queries for embedding and candidate note texts for reranking. Both services can incur charges. Use the root `.env` for
 the model settings. The Wiro model must support structured JSON and the Voyage
 model must support 1,024 dimensions. Changing embedding spaces requires reindexing.
 
@@ -181,9 +182,31 @@ resume. Deletion hides a note immediately and retries cleanup until both indexes
 are clear. Legacy notes are preserved without uploading them during migration.
 Saving an edit starts a new revision.
 
-Chat retrieves up to five matching atoms and five additional memories sharing
-entities. It verifies the sources in PostgreSQL before using them. Other notes
-remain available while indexing is in progress.
+### Ask notes
+
+Chat uses the current message and completed notes from the signed-in account.
+It has no web search or general-knowledge answer path. A statement in the current
+message can support an answer even when the notebook is empty.
+
+| Root environment setting | Default | Purpose |
+|---|---|---|
+| `VECTOR_TOP_K` | 50 | Closest Chroma atoms |
+| `GRAPH_TOP_K` | 30 | Additional one-hop matches from named entities and the ten best vector hits |
+| `VOYAGE_RERANK_MODEL` | `rerank-3-lite` | Voyage model for ordering original notes |
+| `RERANK_TOP_K` | 10 | Maximum distinct notes offered to Wiro |
+| `ANSWER_MAX_SOURCES` | 5 | Maximum evidence excerpts per answer |
+
+PostgreSQL verifies ownership and current revisions. The service interleaves graph
+and vector matches and groups them by note. If there are more than ten notes at
+the default settings, Voyage reranks them in one request. A failed rerank uses the
+first ten verified candidates. Changing these limits requires a server restart.
+The graph queries use Neo4j 5.23 or later.
+
+Wiro selects statements and classifies the answer. The server checks source IDs,
+revisions and item text, then displays original excerpts. Select a source to see
+the passage highlighted in its note. A partial answer explains what is missing.
+A source can be genuine yet irrelevant, so check the cited context. Provider
+errors leave the question editable. No reindexing or database reset is required.
 
 Use `GET /notes`, `PUT /notes/{id}` with a `content` field, `DELETE /notes/{id}`,
 `POST /notes/{id}/retry`, `GET /graph` and `POST /chat` with a `prompt` field.
