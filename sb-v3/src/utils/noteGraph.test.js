@@ -1,0 +1,37 @@
+import { buildGraph, inPeriod } from "./noteGraph";
+
+const note = (id, keywords, createdAt) => ({ id, topic: "Idea", aiResult: { keywords }, createdAt });
+
+test("last month uses local calendar boundaries across New Year", () => {
+  const notes = [
+    note(1, [], new Date(2025, 10, 30, 23, 59)),
+    note(2, [], new Date(2025, 11, 1)),
+    note(3, [], new Date(2025, 11, 31, 23, 59)),
+    note(4, [], new Date(2026, 0, 1)),
+  ];
+  const now = new Date(2026, 0, 20);
+  expect(inPeriod(notes, "Last month", now)).toEqual(notes.slice(1, 3));
+  expect(inPeriod(notes, "Last 30 days", now)).toEqual(notes.slice(2));
+  expect(inPeriod(notes, "This month", now)).toEqual(notes.slice(3));
+  expect(inPeriod(notes, "All time", now)).toEqual(notes);
+});
+
+test("merges shared keywords, deduplicates mentions and keeps isolated notes", () => {
+  const notes = [note(1, ["Paper", "paper", "Map"]), note(2, [" PAPER "]), note(3, [])];
+  const { nodes, links } = buildGraph(notes, false);
+  expect(nodes.map(n => n.id)).toEqual(["note-1", "note-2", "note-3", "group-paper"]);
+  expect(links).toHaveLength(2);
+  expect(nodes[2].neighbors).toHaveLength(0);
+  expect(buildGraph(notes.slice(0, 1), false).links).toHaveLength(0);
+  expect(buildGraph(notes, true).links).toHaveLength(3);
+});
+
+test("links explicit hashtags even without AI analysis", () => {
+  const { nodes, links } = buildGraph([
+    { id: 1, content: "#Café #café" },
+    { id: 2, content: "Visit the #café." },
+    { id: 3, content: "No tag" },
+  ], false);
+  expect(nodes[3].label).toBe("#Café");
+  expect(links).toHaveLength(2);
+});

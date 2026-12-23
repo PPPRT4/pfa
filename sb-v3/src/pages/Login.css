@@ -6,7 +6,7 @@
   padding: 18px;
 }
 .print {
-  background: #d2c7a6 url("../art/crossing.webp") center 26% / cover;
+  background: #d2c7a6 url("../art/notebook.webp") center 41% / cover;
   border-radius: 14px;
 }
 .access {
@@ -42,7 +42,7 @@
 
 @media (max-width: 800px) {
   .auth { display: block; padding: 10px; }
-  .print { height: clamp(115px, 22svh, 200px); background-position: center 9%; }
+  .print { height: clamp(115px, 22svh, 200px); background-position: center 95%; }
   .access { padding: 32px 16px; }
   .access > button { top: 26px; right: 16px; }
   .credentials .brand { margin-bottom: 34px; font-size: 24px; }

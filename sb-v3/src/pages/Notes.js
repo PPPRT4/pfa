@@ -9,6 +9,8 @@ import { TYPE_META } from "../utils/classifier";
 import { getNotes, postNote, updateNote, deleteNote } from "../utils/api";
 import "./Notes.css";
 
+const NoteGraph = React.lazy(() => import("../components/NoteGraph"));
+
 export default function Notes() {
   const [notes, setNotes] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -20,6 +22,7 @@ export default function Notes() {
   const editor = useRef(null);
   const finder = useRef(null);
   const chat = active === "chat";
+  const graph = active === "graph";
 
   useEffect(() => {
     if (status !== "loading") return;
@@ -64,7 +67,7 @@ export default function Notes() {
   async function handleAdd(content, requestId) {
     const saved = await postNote(content, requestId);
     setNotes((prev) => [saved, ...prev.filter((note) => note.id !== saved.id)]);
-    setActive((current) => current === "chat" ? current : "all");
+    setActive((current) => current === "chat" || current === "graph" ? current : "all");
     setSearch("");
     setOldest(false);
   }
@@ -82,7 +85,7 @@ export default function Notes() {
 
   const query = search.trim().toLowerCase();
   const visible = notes.filter((note) => {
-    if (active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
+    if (!graph && active !== "all" && active !== (note.topic || note.aiResult?.type)) return false;
     const fields = [note.title, note.content, note.aiResult?.summary, ...(note.aiResult?.keywords || [])];
     return !query || fields.join(" ").toLowerCase().includes(query);
   });
@@ -121,7 +124,14 @@ export default function Notes() {
           <button className="link" onClick={() => setStatus("loading")}>Try again</button>
         </p>}
         {deletePending && <p role="status">Note hidden. Search index cleanup will retry on refresh or chat.</p>}
-        <section className="library" hidden={chat}>
+        {graph && status !== "error" && (
+          <React.Suspense fallback={<p role="status">Drawing your graph…</p>}>
+            {status === "loading" ? <p role="status">Opening your notebook…</p> : (
+              <NoteGraph notes={visible} searching={Boolean(query)} clearSearch={() => setSearch("")} onWrite={write} />
+            )}
+          </React.Suspense>
+        )}
+        <section className="library" hidden={chat || graph}>
           <header>
             <h1>{TYPE_META[active]?.label || "All notes"}<span>.</span></h1>
             <time>{date}</time>

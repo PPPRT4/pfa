@@ -1,5 +1,5 @@
 import React from "react";
-import { BookCopy, LogOut, MessagesSquare, Plus, X } from "lucide-react";
+import { BookCopy, Network, LogOut, MessagesSquare, Plus, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "../utils/api";
 import { NOTE_TYPES, TYPE_META } from "../utils/classifier";
@@ -28,6 +28,7 @@ export default function Sidebar({ notes, active, onSelect, onWrite, close }) {
       <button className="btn-primary" onClick={onWrite}><Plus />New note<kbd>N</kbd></button>
       <nav aria-label="Notebook">
         {link("all", BookCopy, "All notes", notes.length)}
+        {link("graph", Network, "Note graph")}
         {link("chat", MessagesSquare, "Ask notes")}
         <h2 className="eyebrow">Categories</h2>
         {NOTE_TYPES.map((type) => link(type, TYPE_META[type].Icon, TYPE_META[type].label,

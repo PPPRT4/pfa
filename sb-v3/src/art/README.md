@@ -1,9 +1,15 @@
 # The crossing
 
-The sign-in illustration and the sidebar detail share [crossing.webp](crossing.webp).
+The sidebar detail uses [crossing.webp](crossing.webp).
 It was created with the built-in OpenAI image generator and encoded as WebP.
 The paper boat mark is a separate [SVG](../../public/boat.svg).
 
 ## Generation prompt
 
 Vertical 4:5 full bleed art print, no border no text. An exquisite hand-pulled Japanese woodblock illustration for the cover of a literary notebook. A single bright vermilion ORIGAMI PAPER BOAT with distinct folded red paper facets floats on a deep dark muted pine-green lake in the lower center, surrounded by delicate concentric ripples drawn with fine ivory broken horizontal strokes. Its small reflection is red. In the middle distance, layers of blue-green and charcoal forested mountain ridges recede in pale mist. A bold flat round vermilion sun above the ridges in the upper right quadrant, a handful of tiny ink birds. Clouds of mist drift horizontally between pine trees. Strongly silhouetted exquisitely detailed Japanese pine boughs reach in from left edge mid-height, framing the lake. Top 20% is open warm light ivory paper sky, especially upper left. Atmospheric, graphic, quiet, highly composed. Limited ink palette of rich dark forest teal, grey jade, pale green, warm cream paper and accents of red-orange. Beautiful tactile fibrous paper grain, carved hatch marks, imperfect ink coverage. Full bleed to all four edges, NO typography, NO stamps, NO seals, NO symbols, no lettering or watermark. No people, no real boats, no buildings, no mockup.
+
+## The notebook
+
+The sign-in page uses [notebook.webp](notebook.webp), an edit of the original print made with the built-in OpenAI image generator. The edit prompt follows.
+
+Edit this vertical 4:5 illustration for the sign-in of a personal knowledge notebook. Keep the same exact limited color palette and hand-pulled Japanese woodblock style, washi grain, pale ivory sky, flat vermilion sun, birds, silhouetted pine, misty blue jade ridges and deep pine green lake. Change the foreground to tell a story about writing down connected ideas. A broad dark pine-green wooden writing ledge runs across the bottom third. A large beautiful open cream journal with a dark teal cloth binding is the focal point on this ledge, viewed at a natural slight downward angle in three-quarter perspective. It fills approximately 66% of the width centered, entirely visible within the frame. On the left page is a small ink sketch of these mountains, on the right page a delicate personal mind map of fine ink lines and a few vermilion dots, several tiny scribbled notes in ink, no readable words. A slender black fountain pen lies diagonally across the page. A vermilion ribbon bookmark hangs out below. Keep the paper boat as a much smaller distant accent on the lake above the book. Make room by moving the shoreline up a little. Keep the notebook centered around 75 percent of image height so it is not cut off when cropped. Everything in the same exquisite graphic woodcut style. Calm and tactile. No titles, no typography, no symbols in the sky, no seals, no border, no people, no UI.
