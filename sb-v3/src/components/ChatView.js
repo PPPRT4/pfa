@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, BookOpen, MessageSquare, RotateCcw } from "lucide-react";
 import { askNotes } from "../utils/api";
 
-function Citation({ source, notes }) {
+function Citation({ source, notes, number }) {
   const fromNote = source.type === "note";
   const note = fromNote && notes.find(n => n.id === source.noteId && n.revision === source.revision);
   const Icon = fromNote ? BookOpen : MessageSquare;
@@ -12,7 +12,7 @@ function Citation({ source, notes }) {
     <details className="citation" onToggle={e => {
       if (e.currentTarget.open) e.currentTarget.scrollIntoView?.({ block: "nearest" });
     }}>
-      <summary><Icon size={14} aria-hidden="true" />{title}</summary>
+      <summary><Icon size={14} aria-hidden="true" />{number ? `${number}. ${title}` : title}</summary>
       {offset >= 0 ? (
         <p>{note.content.slice(0, offset)}<mark>{source.evidence}</mark>
           {note.content.slice(offset + source.evidence.length)}</p>
@@ -91,7 +91,7 @@ export default function ChatView({ active, notes, onWrite }) {
             {sources?.length > 0 && (
               <div className="citations" aria-label="Sources">
                 {sources.map((source, index) => (
-                  <Citation key={index} source={source} notes={notes} />
+                  <Citation key={index} source={source} notes={notes} number={sources.length > 1 ? index + 1 : null} />
                 ))}
               </div>
             )}

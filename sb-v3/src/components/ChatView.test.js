@@ -65,3 +65,21 @@ test("expands the right revision and highlights partial supporting evidence", as
   expect(container.querySelector("details small").textContent).toContain("changed");
   act(() => root.unmount());
 });
+
+test("distinguishes two excerpts from the same note in answer order", async () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const facts = ["Atlas uses FastAPI.", "Call Sara on Friday."];
+  const note = { id: 42, title: "Planning", content: facts.join(" "), revision: 1 };
+  act(() => root.render(<ChatView active notes={[note]} />));
+  const input = container.querySelector("textarea");
+  act(() => Simulate.change(input, { target: { value: "What framework and who should I call?" } }));
+  askNotes.mockResolvedValueOnce({ answer: facts.join("\n\n"), status: "supported",
+    sources: facts.map(evidence => ({ type: "note", title: "Planning", noteId: 42, revision: 1, evidence })) });
+  await act(async () => Simulate.keyDown(input, { key: "Enter" }));
+  expect(Array.from(container.querySelectorAll("summary"), el => el.textContent))
+    .toEqual(["1. Planning", "2. Planning"]);
+  expect(Array.from(container.querySelectorAll("mark"), el => el.textContent)).toEqual(facts);
+  act(() => root.unmount());
+});
