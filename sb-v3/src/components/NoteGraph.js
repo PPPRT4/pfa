@@ -3,7 +3,7 @@ import { forceCollide, forceLink, forceSimulation, forceX, forceY } from "d3-for
 import { CalendarDays, ChevronDown, Maximize, Minus, Network, Plus, X } from "lucide-react";
 import { TYPE_META } from "../utils/classifier";
 import { getGraph } from "../utils/api";
-import { buildGraph, knowledgeGraph, inPeriod, PERIODS } from "../utils/noteGraph";
+import { buildGraph, knowledgeGraph, picnicPath, inPeriod, PERIODS } from "../utils/noteGraph";
 import "./NoteGraph.css";
 
 function layout({ nodes, links }) {
@@ -146,7 +146,13 @@ function Inspector({ node, onSelect, byCategory }) {
   );
 }
 
-function KnowledgeInspector({ item, onSelect }) {
+function KnowledgeInspector({ graph, item, onSelect }) {
+  const path = picnicPath(graph);
+  if (path && !item) return (
+    <p className="graph-tip">Where am I meeting the person bringing the lemon cake?{" "}
+      <button className="link" onClick={() => onSelect(path.person)}>Trace the connection</button>
+    </p>
+  );
   if (!item) return <p className="graph-tip">Select a note or entity to see how it connects. Choose a relationship to read its source.</p>;
   const edge = Boolean(item.kind);
   return (
@@ -167,6 +173,16 @@ function KnowledgeInspector({ item, onSelect }) {
       ) : (
         <>
           <h2>{item.label}</h2>
+          {item === path?.person && (
+            <div className="graph-evidence">
+              <p>{path.links[0].target.label} → {item.label} → {path.links[1].target.label}</p>
+              {path.links.map(link => (
+                <p key={link.id}>{link.sources[0].atom.text}{" "}
+                  <button className="link" onClick={() => onSelect(link)}>{link.sources[0].note.title}</button>
+                </p>
+              ))}
+            </div>
+          )}
           {item.note && <p>{item.note.content}</p>}
           <div className="connections">
             {item.connections.map(link => (
@@ -247,7 +263,7 @@ export default function NoteGraph({ notes, searching, clearSearch, onWrite }) {
       ) : knowledge && ready && !data ? <p role="status">Drawing connections…</p> : graph ? (
         <>
           <MapCanvas graph={graph} selected={selected} onSelect={select} />
-          {knowledge ? <KnowledgeInspector item={selected} onSelect={select} /> : !shared && !selected ? (
+          {knowledge ? <KnowledgeInspector graph={graph} item={selected} onSelect={select} /> : !shared && !selected ? (
             <p className="graph-tip">Use the same #tag in two notes to connect them. <button className="link" onClick={() => setMode("Categories")}>
               Group by category
             </button></p>

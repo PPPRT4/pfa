@@ -1,4 +1,4 @@
-import { buildGraph, knowledgeGraph, inPeriod } from "./noteGraph";
+import { buildGraph, knowledgeGraph, picnicPath, inPeriod } from "./noteGraph";
 
 const note = (id, keywords, createdAt) => ({ id, topic: "Idea", aiResult: { keywords }, createdAt });
 
@@ -47,4 +47,16 @@ test("knowledge edges only use evidence from visible, current revisions", () => 
   expect(links[0].sources).toHaveLength(1);
   expect(links[0].target.label).toBe("FastAPI");
   expect(knowledgeGraph([{ ...notes[0], revision: 2 }], data).nodes).toHaveLength(0);
+});
+
+test("the picnic walkthrough requires both visible connections", () => {
+  const person = { type: "Person", label: "Lina", connections: [] };
+  const graph = { nodes: [person] };
+  for (const label of ["Lemon cake", "Green Corner"]) {
+    expect(picnicPath(graph)).toBeNull();
+    person.connections.push({ target: { label }, sources: [{ note: { revision: 1 } }] });
+  }
+  expect(picnicPath(graph).person).toBe(person);
+  person.connections[0].sources[0].note.revision++;
+  expect(picnicPath(graph)).toBeNull();
 });

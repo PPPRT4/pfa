@@ -89,3 +89,12 @@ export function knowledgeGraph(notes, data) {
   }
   return { nodes: Array.from(nodes.values()), links };
 }
+
+// Offer the guided example only while both original connections are visible.
+export function picnicPath(graph) {
+  const person = graph.nodes.find(node => node.type === "Person" && node.label === "Lina");
+  if (!person) return null;
+  const links = ["Lemon cake", "Green Corner"].map(label =>
+    person.connections.find(link => link.target.label === label && link.sources[0]?.note.revision === 1));
+  return links.every(Boolean) ? { person, links } : null;
+}
