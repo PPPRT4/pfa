@@ -1,4 +1,5 @@
 import logging
+import re
 from functools import lru_cache
 
 import httpx
@@ -67,6 +68,20 @@ def search_atoms(user_id, queries, limit=VECTOR_TOP_K):
     return dict(sorted(ranks.items(), key=lambda pair: pair[1])[:limit])
 
 
+def retain_identity(question, notes, ranked):
+    """Reserve at most one tail slot for an explicit link to the top result."""
+    if len(ranked) < 2 or not re.search(r"\b(who|whose|which (?:family )?(?:member|person|relative|friend|colleague))\b", question, re.I):
+        return ranked
+    # Only include an original candidate. The selector still verifies relevance.
+    for note in notes:
+        for name in re.findall(r"\b([A-Z][^\W\d_]+) is my \w+", note["content"]):
+            if re.search(rf"\b{re.escape(name)}\b", ranked[0]["content"]):
+                if note in ranked:
+                    return ranked
+                return ranked[:-1] + [note]
+    return ranked
+
+
 def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
     """Rank original text only. Keep IDs and revisions local to the app."""
     if len(notes) <= limit:
@@ -82,7 +97,7 @@ def rerank(question, notes, limit=RERANK_TOP_K, *, strict=False):
         if (len(indices) != limit or len(set(indices)) != limit or
                 any(type(i) is not int or not 0 <= i < len(notes) for i in indices)):
             raise ValueError("Invalid Voyage rerank indices")
-        return [notes[i] for i in indices]
+        return retain_identity(question, notes, [notes[i] for i in indices])
     except (httpx.HTTPError, KeyError, ValueError, TypeError, RuntimeError) as exc:
         if strict:
             raise

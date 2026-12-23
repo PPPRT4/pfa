@@ -87,3 +87,14 @@ def test_strict_benchmark_does_not_silently_score_a_failed_rerank(voyage):
     voyage.side_effect = httpx.ReadTimeout("timeout")
     with pytest.raises(httpx.ReadTimeout):
         notes_ai.rerank("q", NOTES, 10, strict=True)
+
+
+def test_identity_link_can_survive_a_low_rerank_score(voyage):
+    notes = [dict(NOTES[0], content="Rita asked for the recipe."),
+             dict(NOTES[1], content="Anita is my friend."),
+             dict(NOTES[2], content="Rita is my neighbor.")]
+    voyage.return_value.raise_for_status.return_value.json.return_value = {
+        "data": [{"index": 0}, {"index": 1}]}
+    assert notes_ai.rerank("Who asked for the recipe?", notes, 2) == [notes[0], notes[2]]
+    assert notes_ai.rerank("What was the recipe?", notes, 2) == notes[:2]
+    assert notes_ai.retain_identity("Who asked?", notes, notes[:1]) == notes[:1]
