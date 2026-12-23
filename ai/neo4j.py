@@ -2,11 +2,11 @@ import os
 from functools import lru_cache
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
+from .memory import RELATIONS, normalize
 
 
 load_dotenv()
 
-ALLOWED_RELATIONS = {"RELATED_TO", "DEPENDS_ON", "PART_OF"}
 
 
 def normalize_uri(uri: str | None):
@@ -26,22 +26,28 @@ def get_driver():
     )
 
 
-def safe_rel_type(rel: str) -> str:
-    rel = str(rel or "").upper().strip()
-    return rel if rel in ALLOWED_RELATIONS else "RELATED_TO"
+@lru_cache(maxsize=1)
+def ensure_schema():
+    with get_driver().session() as session:
+        for label, properties in (("Note", "n.id"), ("Atom", "n.id"), ("Entity", "n.type, n.key")):
+            session.run(f"""
+                CREATE CONSTRAINT memory_{label} IF NOT EXISTS FOR (n:{label})
+                REQUIRE (n.user_id, {properties}) IS UNIQUE
+            """).consume()
 
 
-def _replace_note(tx, user_id, note_id, payload):
-    # Remove only facts contributed by this note. Other notes can share entities.
+def _replace_note(tx, user_id, note_id, payload, revision=1):
     params = {"uid": user_id, "id": str(note_id)}
     tx.run("""
-        MATCH (:Entity {user_id: $uid})-[r {note_id: $id}]->(:Entity)
+        MATCH (:Entity {user_id:$uid})-[r {note_id:$id}]->(:Entity {user_id:$uid})
         DELETE r
     """, **params).consume()
     tx.run("""
-        MATCH (n:Note {user_id: $uid, id: $id})
-        OPTIONAL MATCH (n)-[:MENTIONS]->(e:Entity {user_id: $uid})
-        WITH n, collect(e) AS entities
+        MATCH (n:Note {user_id:$uid, id:$id})
+        OPTIONAL MATCH (n)-[:HAS_ATOM]->(a:Atom {user_id:$uid})
+        OPTIONAL MATCH (a)-[:MENTIONS]->(e:Entity {user_id:$uid})
+        WITH n, collect(DISTINCT a) AS atoms, collect(DISTINCT e) AS entities
+        FOREACH (a IN atoms | DETACH DELETE a)
         DETACH DELETE n
         WITH entities UNWIND entities AS e
         WITH e WHERE NOT (e)--()
@@ -50,50 +56,66 @@ def _replace_note(tx, user_id, note_id, payload):
     if payload is None:
         return
 
-    entities = {str(e) for e in payload["entities"] if e}
-    relations = [r for r in payload["relations"] if isinstance(r, dict)
-                 and r.get("source") and r.get("target")]
-    for relation in relations:
-        entities.update([str(relation["source"]), str(relation["target"])])
+    atoms = payload["atoms"]
     tx.run("""
-        CREATE (n:Note {user_id: $uid, id: $id, title: $title, text: $text, topic: $topic})
-        WITH n UNWIND $entities AS name
-        MERGE (e:Entity {user_id: $uid, name: name})
-        MERGE (n)-[:MENTIONS]->(e)
-    """, **params, title=payload["title"], text=payload["atomic_note"],
-        topic=payload["topic"], entities=sorted(entities)).consume()
-    for relation in relations:
-        kind = safe_rel_type(relation.get("type"))
+        CREATE (n:Note {user_id:$uid, id:$id, revision:$revision, title:$title})
+        WITH n UNWIND $atoms AS atom
+        CREATE (n)-[:HAS_ATOM]->(a:Atom {user_id:$uid, id:atom.id, text:atom.text, type:atom.type})
+        WITH a, atom UNWIND atom.entities AS entity
+        WITH a, entity ORDER BY entity.type, entity.key
+        MERGE (e:Entity {user_id:$uid, type:entity.type, key:entity.key})
+        ON CREATE SET e.name = entity.name
+        MERGE (a)-[:MENTIONS]->(e)
+    """, **params, revision=revision, title=payload["title"], atoms=atoms).consume()
+    grouped = {}
+    for atom in atoms:
+        entities = {e["key"]: e for e in atom["entities"]}
+        for relation in atom["relationships"]:
+            kind = relation["type"]
+            if kind not in RELATIONS:
+                raise ValueError("Invalid relationship")
+            grouped.setdefault(kind, []).append({
+                "atom": atom["id"], "a": entities[normalize(relation["source"])],
+                "b": entities[normalize(relation["target"])]})
+    for kind, rows in grouped.items():
         tx.run(f"""
-            MATCH (a:Entity {{user_id: $uid, name: $source}})
-            MATCH (b:Entity {{user_id: $uid, name: $target}})
-            MERGE (a)-[:{kind} {{note_id: $id}}]->(b)
-        """, **params, source=str(relation["source"]), target=str(relation["target"])).consume()
+            UNWIND $rows AS row
+            MATCH (a:Entity {{user_id:$uid, type:row.a.type, key:row.a.key}})
+            MATCH (b:Entity {{user_id:$uid, type:row.b.type, key:row.b.key}})
+            MERGE (a)-[:{kind} {{note_id:$id, atom_id:row.atom}}]->(b)
+        """, **params, rows=rows).consume()
 
 
-def replace_note(user_id: int, note_id: int, payload: dict | None):
+def replace_note(user_id, note_id, payload, revision=1):
+    ensure_schema()
     with get_driver().session() as session:
-        session.execute_write(_replace_note, user_id, note_id, payload)
+        session.execute_write(_replace_note, user_id, note_id, payload, revision)
 
 
-def search_graph(query: str, limit: int = 5, *, user_id=None):
-    cypher = """
-    MATCH (n:Note)
-    WHERE (n.user_id = $uid OR ($uid IS NULL AND n.user_id IS NULL))
-      AND (toLower(n.title) CONTAINS toLower($q)
-        OR toLower(n.text) CONTAINS toLower($q))
-    OPTIONAL MATCH (n)-[:MENTIONS]->(e:Entity)
-    OPTIONAL MATCH (e)-[r]->(:Entity)
-    WHERE r.note_id = n.id
-    RETURN n.title AS title, n.text AS text,
-           collect(DISTINCT e.name) AS entities,
-           collect(DISTINCT type(r)) AS relations
-    LIMIT $limit
-    """
+def expand(user_id, atom_ids, limit=5):
+    """Find neighboring memories, ranked by number of shared entities."""
     with get_driver().session() as session:
-        result = session.run(cypher, uid=user_id, q=query, limit=limit)
-        return [
-            f"Title: {r['title']}\nText: {r['text']}\n"
-            f"Entities: {r['entities']}\nRelations: {r['relations']}"
-            for r in result
-        ]
+        return [row["id"] for row in session.run("""
+            UNWIND $ids AS id
+            MATCH (a:Atom {user_id:$uid, id:id})-[:MENTIONS]->(e:Entity {user_id:$uid})
+                  <-[:MENTIONS]-(other:Atom {user_id:$uid})
+            WHERE NOT other.id IN $ids
+            RETURN other.id AS id, count(DISTINCT e) AS shared
+            ORDER BY shared DESC, id LIMIT $limit
+        """, uid=user_id, ids=atom_ids, limit=limit)]
+
+
+def graph_rows(user_id, atom_ids):
+    if not atom_ids:
+        return []
+    with get_driver().session() as session:
+        return session.run("""
+            UNWIND $ids AS id
+            MATCH (n:Note {user_id:$uid})-[:HAS_ATOM]->(a:Atom {user_id:$uid, id:id})
+            OPTIONAL MATCH (a)-[:MENTIONS]->(e:Entity {user_id:$uid})
+            OPTIONAL MATCH (e)-[r]->(b:Entity {user_id:$uid})
+            WHERE r.atom_id = a.id AND r.note_id = n.id
+            RETURN a.id AS atomId, n.id AS noteId,
+                   e{.key, .type, .name} AS source, type(r) AS kind,
+                   b{.key, .type, .name} AS target
+        """, uid=user_id, ids=atom_ids).data()
