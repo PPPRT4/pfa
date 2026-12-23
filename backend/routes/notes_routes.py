@@ -56,7 +56,7 @@ def serialize_note(note):
         "id": note.id, "title": note.title, "content": note.content,
         "topic": note.topic, "createdAt": note.created_at.isoformat(),
         "revision": note.revision, "processingStatus": note.processing_status,
-        "attempts": note.attempts,
+        "attempts": note.attempts, "imported": note.import_info,
         "apiStatus": "pending" if note.pending_sync else "success",
         "aiResult": {
             "type": note.topic,
@@ -82,11 +82,12 @@ def save_note(db, note, content):
 @router.post("/add-note")
 def add_note(payload: NoteCreate, db: Session = Depends(get_db),
              user_id: int = Depends(current_user_id)):
+    imported = payload.imported.model_dump() if payload.imported else None
     key = str(payload.request_id) if payload.request_id else None
     matching = owned_notes(db, user_id).filter_by(request_id=key)
     note = matching.first() if key else None
     if not note:
-        note = Note(user_id=user_id, request_id=key)
+        note = Note(user_id=user_id, request_id=key, import_info=imported)
         try:
             save_note(db, note, payload.content)
         except IntegrityError:
@@ -95,7 +96,7 @@ def add_note(payload: NoteCreate, db: Session = Depends(get_db),
             note = matching.first() if key else None
             if not note:
                 raise
-    if note.content != payload.content or note.pending_sync == "delete":
+    if note.content != payload.content or note.import_info != imported or note.pending_sync == "delete":
         raise HTTPException(409, "Request ID already used")
     return {"status": "success", "data": serialize_note(note)}
 

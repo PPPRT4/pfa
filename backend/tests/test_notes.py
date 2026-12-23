@@ -415,3 +415,16 @@ def test_chat_stream_traces_both_indexes_without_leaking_state(client, monkeypat
     select.side_effect = TimeoutError("private detail")
     failure = ask()[-1]
     assert failure["failed"] == "select" and "private detail" not in str(failure)
+
+
+def test_import_metadata_is_validated_and_bound_to_draft(client):
+    headers = account(client, "import")
+    payload = dict(content="Bring boots.", request_id=str(uuid4()),
+                   imported=dict(name="Trip.md", part=1, total=2))
+    assert client.post("/add-note", headers=headers, json=payload).is_success
+    result = client.get("/notes", headers=headers).json()
+    assert result[0]["imported"] == payload["imported"]
+    payload["imported"]["part"] = 2
+    assert client.post("/add-note", headers=headers, json=payload).status_code == 409
+    payload["imported"]["part"] = 3
+    assert client.post("/add-note", headers=headers, json=payload).status_code == 422

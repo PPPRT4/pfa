@@ -33,6 +33,7 @@ class Note(Base):
     # Pre-authentication notes remain unassigned until ownership is verified.
     user_id = Column(Integer, ForeignKey("users.id"), index=True)
     request_id = Column(String(36))
+    import_info = Column(JSON)
     analysis = Column(JSON)
     pending_sync = Column(String(6))
     revision = Column(Integer, nullable=False, default=1)

@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import model_validator, BaseModel, EmailStr, Field, StringConstraints
 
 
 class UserCreate(BaseModel):
@@ -19,7 +19,20 @@ class NoteUpdate(BaseModel):
     content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=800)]
 
 
+class ImportInfo(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    part: int = Field(ge=1)
+    total: int = Field(ge=1, le=10)
+
+    @model_validator(mode="after")
+    def valid_source(self):
+        if self.part > self.total or not self.name.lower().endswith((".txt", ".md")):
+            raise ValueError("Invalid text import")
+        return self
+
+
 class NoteCreate(NoteUpdate):
+    imported: ImportInfo | None = None
     title: str | None = None
     request_id: UUID | None = None
 
