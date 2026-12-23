@@ -1,0 +1,12 @@
+[
+  ["Birthday reminder", "Reminder", "Mom’s birthday is May 16.", "Mom", "RELATED_TO", "May 16"],
+  ["A hint from Mom", "Research", "Mom said she’d love a rosemary plant for her balcony.", "Mom", "RELATED_TO", "Rosemary plant"],
+  ["Gift idea", "Idea", "Get Mom a rosemary plant for her birthday.", "Mom", "RELATED_TO", "Rosemary plant"],
+  ["Where to buy it", "Research", "Green Corner sells rosemary plants for 12 dinars.", "Green Corner", "RELATED_TO", "Rosemary plant"],
+  ["Saturday errand", "Task", "Meet Lina at Green Corner on Saturday to pick up the plant.", "Lina", "RELATED_TO", "Green Corner"],
+  ["Birthday picnic", "Reminder", "Mom’s birthday picnic is at Belvedere Park on May 16 at noon.", "Mom", "RELATED_TO", "Belvedere Park"],
+  ["Cake duty", "Task", "Lina will bring a lemon cake to the picnic.", "Lina", "RELATED_TO", "Lemon cake"],
+  ["Drinks", "Task", "Sami will bring mint tea to the picnic.", "Sami", "RELATED_TO", "Mint tea"],
+  ["Picnic spot", "Idea", "Ask Sami to save a shady spot near the lake at Belvedere Park.", "Sami", "RELATED_TO", "Belvedere Park"],
+  ["Family photos", "Task", "Bring my camera to Belvedere Park for a family photo.", "Camera", "RELATED_TO", "Belvedere Park"]
+]

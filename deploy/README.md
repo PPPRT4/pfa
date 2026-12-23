@@ -21,7 +21,7 @@ Use the `main-demo` branch and Docker Engine with Compose v2.25 or newer. The de
    docker compose --env-file .env.demo -f compose.demo.yaml ps
    ```
 
-5. Open the HTTPS site in a new browser profile. Click **Open Second Brain**, open **Note graph**, then **Ask notes**. Try “When and where does the Harbor photo show open?” The cited note says May 16 at the Old Port. Public login, registration and API documentation paths return 404.
+5. Open the HTTPS site in a new browser profile. Click **Open Second Brain**, open **Note graph**, then **Ask notes**. Try “What gift did I plan for Mom, and where can I buy it?” The notes link a rosemary plant to Green Corner, where it costs 12 dinars. Public login, registration and API documentation paths return 404.
 
 ## Limits and retention
 
@@ -46,4 +46,4 @@ docker compose --env-file .env.demo -f compose.demo.yaml logs --tail=60 api web
 docker compose --env-file .env.demo -f compose.demo.yaml down
 ```
 
-To change the fictional notes or embedding model, update `backend/samples/harbor.json` and the development model settings, run `python -m backend.scripts.embed_samples` from a configured development environment, then rebuild with the matching demo model. This makes one paid Voyage batch request. Existing guests keep their own copies. Changing the embedding model for a populated deployment also requires reindexing its existing vectors.
+To change the fictional notes or embedding model, update `backend/samples/everyday.json` and the development model settings, run `python -m backend.scripts.embed_samples` from a configured development environment, then rebuild with the matching demo model. This makes one paid Voyage batch request. Existing guests keep their own copies. Changing the embedding model for a populated deployment also requires reindexing its existing vectors.

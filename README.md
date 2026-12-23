@@ -151,7 +151,7 @@ takes visitors to `/notes` and starts a guest session using `POST /guest` with
 an empty JSON object. Saving notes, viewing the graph and asking questions use
 the real API. Use sample data because indexing and chat call external providers.
 
-Each new guest gets ten editable Harbor photo show notes. Browser profiles share
+Each new guest gets ten editable notes about a birthday picnic. Browser profiles share
 a guest session across tabs. After 24 hours of inactivity, access expires and the
 worker removes guest data from all three stores. Clearing cookies loses access
 immediately. See the [demo deployment guide](deploy/README.md) for quotas and HTTPS.

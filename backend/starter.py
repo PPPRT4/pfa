@@ -14,16 +14,14 @@ else:
 
 FOLDER = Path(__file__).with_name("samples")
 TYPES = {
-    "Lina": "Person", "Sami": "Person", "Old Port": "Place",
-    "Cedar Press": "Organization", "Atlas Lab": "Organization",
-    "Harbor photo show": "Project", "Fishermen portraits": "Project",
-    "Harbor invitations": "Project",
+    "Mom": "Person", "Lina": "Person", "Sami": "Person",
+    "Green Corner": "Organization", "Belvedere Park": "Place", "Camera": "Technology",
 }
 
 
 @lru_cache
 def examples():
-    rows = json.loads((FOLDER / "harbor.json").read_text())
+    rows = json.loads((FOLDER / "everyday.json").read_text())
     result = []
     for title, topic, text, source, relation, target in rows:
         atom = {
@@ -42,7 +40,7 @@ def embeddings():
         raise ValueError("Regenerate the starter embeddings for VOYAGE_MODEL")
     vectors = asset["vectors"]
     if any(len(vectors.get(item.summary, [])) != 1024 for item in examples()):
-        raise ValueError("Regenerate the starter embeddings for harbor.json")
+        raise ValueError("Regenerate the starter embeddings for everyday.json")
     return vectors
 
 
