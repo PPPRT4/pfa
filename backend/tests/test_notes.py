@@ -163,3 +163,23 @@ def test_chat_uses_authenticated_owner_for_both_indexes(client, monkeypatch):
     assert retrieval.retrieve(2, ["milk"]) == []
     client.put(f"/notes/{note['id']}", headers=headers, json={"content": "updated"})
     assert retrieval.retrieve(1, ["milk"]) == []
+
+
+def test_graph_evidence_and_isolation(client, monkeypatch):
+    assert client.get("/graph").status_code == 401
+    alice, bob = account(client, "alice"), account(client, "bob")
+    note = client.post("/add-note", headers=alice, json={"content": "Atlas uses FastAPI"}).json()["data"]
+    nid = note["id"]
+    assert client.work()
+    row = dict(noteId=str(nid), atomId=f"{nid}:1:0", kind="USES",
+               source=dict(key="atlas", name="Atlas", type="Project"),
+               target=dict(key="fastapi", name="FastAPI", type="Technology"))
+    monkeypatch.setattr(jobs.neo4j, "graph_rows", Mock(return_value=[row, row]))
+    graph = client.get("/graph", headers=alice).json()
+    assert len(graph["nodes"]) == 3
+    assert graph["links"][1] == dict(source="entity-Project-atlas", kind="USES",
+        target="entity-Technology-fastapi", sources=[dict(noteId=nid, atomId=f"{nid}:1:0")])
+    empty = {"nodes": [], "links": []}
+    assert client.get("/graph", headers=bob).json() == empty
+    client.delete(f"/notes/{nid}", headers=alice)
+    assert client.get("/graph", headers=alice).json() == empty

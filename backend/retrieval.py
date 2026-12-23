@@ -43,3 +43,36 @@ def retrieve(user_id, queries):
                 if row["atomId"] == key and row["kind"] and row["noteId"] == str(note.id):
                     lines.append(f"{row['source']['name']} {row['kind']} {row['target']['name']}")
         return ["\n".join(lines) for lines in docs.values()]
+
+
+def knowledge_graph(db, user_id):
+    """Collapse atom nodes into evidence attached to each visible edge."""
+    nodes, links, sources = {}, {}, {}
+    for note in ready_notes(db, user_id):
+        node_id = f"note-{note.id}"
+        nodes[node_id] = {"id": node_id, "noteId": note.id, "revision": note.revision}
+        for atom in note.analysis["atoms"]:
+            sources[atom["id"]] = note.id
+    db.commit()
+
+    def entity(item):
+        key = f"entity-{item['type']}-{item['key']}"
+        nodes[key] = {"id": key, "label": item["name"], "type": item["type"]}
+        return key
+
+    def connect(source, kind, target, atom_id):
+        key = (source, kind, target)
+        link = links.setdefault(key, {"source": source, "kind": kind, "target": target, "sources": []})
+        ref = {"noteId": sources[atom_id], "atomId": atom_id}
+        if ref not in link["sources"]:
+            link["sources"].append(ref)
+
+    for row in neo4j.graph_rows(user_id, list(sources)):
+        aid = row["atomId"]
+        if aid not in sources or row["noteId"] != str(sources[aid]) or not row["source"]:
+            continue
+        source = entity(row["source"])
+        connect(f"note-{sources[aid]}", "MENTIONS", source, aid)
+        if row["kind"]:
+            connect(source, row["kind"], entity(row["target"]), aid)
+    return {"nodes": list(nodes.values()), "links": list(links.values())}

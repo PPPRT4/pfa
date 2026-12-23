@@ -141,3 +141,12 @@ def get_chat_result(payload: PromptRequest, db: Session = Depends(get_db),
     except Exception as exc:
         logger.warning("Chat unavailable (%s)", type(exc).__name__)
         raise HTTPException(503, "Chat unavailable. Please try again shortly.") from exc
+
+
+@router.get("/graph")
+def get_graph(db: Session = Depends(get_db), user_id: int = Depends(current_user_id)):
+    try:
+        return retrieval.knowledge_graph(db, user_id)
+    except Exception as exc:
+        logger.warning("Graph unavailable (%s)", type(exc).__name__)
+        raise HTTPException(503, "Knowledge graph unavailable. Please try again shortly.") from exc
